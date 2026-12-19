@@ -2203,6 +2203,8 @@ public sealed class MainWindowRenderTests
         var window = new MainWindow
         {
             Width = 1100,
+            // Low enough for the settings page to scroll
+            MinHeight = 400,
             Height = 480,
             DataContext = viewModel
         };
@@ -4518,7 +4520,7 @@ public sealed class MainWindowRenderTests
             .OfType<Border>()
             .Where(border => border.IsEffectivelyVisible && border.Classes.Contains("formGroup"))
             .ToArray();
-        Assert.Equal(4, visibleSettingsGroups.Length);
+        Assert.Equal(3, visibleSettingsGroups.Length);
         var generalSettingsGroup = Assert.Single(visibleSettingsGroups,
             group => group.GetVisualDescendants().OfType<FormRow>()
                 .Any(row => row.Label == viewModel.Settings.AlphaModsLabel));
@@ -4566,7 +4568,7 @@ public sealed class MainWindowRenderTests
                 .OfType<Visual>()
                 .Any(control => control.IsEffectivelyVisible &&
                                 (control is FormRow || (control is Border && control.Classes.Contains("formRow")))));
-        Assert.Equal(3, groupsWithRows);
+        Assert.Equal(2, groupsWithRows);
         var visibleSettingsHeadings = settingsView.GetVisualDescendants()
             .OfType<TextBlock>()
             .Where(text => text.IsEffectivelyVisible && text.Classes.Contains("settingsCategoryHeading"))

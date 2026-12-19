@@ -95,7 +95,7 @@ def check_links() -> list[str]:
     pages = {}
     anchors = {}
     for path in sorted(CONTENT.rglob("*.mdx")):
-        route = path.relative_toCONTENT.with_suffix("").as_posix()
+        route = path.relative_to(CONTENT).with_suffix("").as_posix()
         route = route.removesuffix("/index") if route != "index" else ""
         pages[route] = path
         anchors[route] = {

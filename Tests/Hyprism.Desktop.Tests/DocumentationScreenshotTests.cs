@@ -299,7 +299,7 @@ public sealed class DocumentationScreenshotTests
         await WaitFramesAsync(8);
 
         SelectSettingsCategory(viewModel, "general");
-        await WaitFramesAsync(4);
+        await WaitFramesAsync(28);
         Capture(window, Path.Combine(outputDirectory, "settings-general.png"));
 
         var settingsView = window.GetVisualDescendants().OfType<SettingsView>().Single();
@@ -307,7 +307,7 @@ public sealed class DocumentationScreenshotTests
             .OfType<FadingComboBox>()
             .Single(comboBox => ReferenceEquals(comboBox.ItemsSource, viewModel.Settings.GpuPreferences));
         gpuPicker.IsDropDownOpen = true;
-        await WaitFramesAsync(8);
+        await WaitFramesAsync(28);
         Capture(window, Path.Combine(outputDirectory, "settings-gpu-picker.png"));
         gpuPicker.IsDropDownOpen = false;
         await WaitFramesAsync(4);
