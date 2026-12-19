@@ -1,4 +1,8 @@
 #!/bin/sh
+
+# Copyright (C) 2026 Hyprism Launcher
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Automatic test: restarts the game, opens Worlds, taps the world and saves screenshots and logs.
 #
 #   android/test-world.sh [seconds] [apk]

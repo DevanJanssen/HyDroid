@@ -117,7 +117,7 @@ The command-line installers fetch the latest release metadata from the GitHub AP
 | `build.yml` | Platform dispatcher |
 | `build-linux.yml`, `build-windows.yml`, `build-macos.yml` | Platform dependencies, Nix validation, and publisher calls |
 | `release.yml` | Version validation, shared package builds, release assets |
-| `docs-pages.yml` | Documentation validation and GitHub Pages deployment |
+| `docs-pages.yml` | Documentation validation, and GitHub Pages deployment when the `DEPLOY_DOCS` repository variable is `true` |
 | `reuse.yml` | License headers and REUSE compliance |
 
 The separate Flathub workflow and `Scripts/update-flathub-manifest.sh` contain legacy Electron/frontend paths. They are not the maintained native packaging entry point and require migration before reuse

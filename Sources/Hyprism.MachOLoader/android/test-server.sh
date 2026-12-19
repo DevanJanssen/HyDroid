@@ -1,4 +1,8 @@
 #!/bin/sh
+
+# Copyright (C) 2026 Hyprism Launcher
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Automatic test: restarts the game, opens Servers, picks the first server in the list and taps Join.
 #
 #   android/test-server.sh [seconds] [apk]

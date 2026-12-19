@@ -117,7 +117,7 @@ dotnet msbuild Sources/Hyprism.Desktop/Hyprism.Desktop.csproj \
 | `build.yml` | Выбор платформ |
 | `build-linux.yml`, `build-windows.yml`, `build-macos.yml` | Зависимости платформ, проверка Nix и вызов упаковщиков |
 | `release.yml` | Проверка версии, общие сборки пакетов, релизные файлы |
-| `docs-pages.yml` | Проверка документации и GitHub Pages |
+| `docs-pages.yml` | Проверка документации и публикация в GitHub Pages, если переменная репозитория `DEPLOY_DOCS` равна `true` |
 | `reuse.yml` | Лицензионные заголовки и REUSE |
 
 Отдельный workflow Flathub и `Scripts/update-flathub-manifest.sh` содержат старые пути Electron/frontend. Они не являются поддерживаемым входом нативной упаковки и требуют миграции перед использованием

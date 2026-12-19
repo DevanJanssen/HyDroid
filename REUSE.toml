@@ -104,3 +104,14 @@ path = "Sources/Hyprism.Desktop/Assets/Brands/YouTube*"
 precedence = "override"
 SPDX-FileCopyrightText = "Google LLC"
 SPDX-License-Identifier = "LicenseRef-YouTube"
+
+[[annotations]]
+path = [
+    "docs/media/**/*.gif",
+    "Sources/Hyprism.MachOLoader/**/*.patch",
+    "Sources/Hyprism.MachOLoader/pwrapply/*",
+    "Sources/Hyprism.MachOLoader/server/*.txt"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Hyprism Launcher"
+SPDX-License-Identifier = "GPL-3.0-only"
