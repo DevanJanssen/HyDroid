@@ -71,6 +71,7 @@ jobs:
           ./build.sh
           server/build-natives.sh
           server/fetch-jdk.sh "$JAVA_HOME_25_X64"
+          JAVA_HOME="$JAVA_HOME_25_X64" server/build-map.sh
 
       - name: Assemble the game bundle
         working-directory: Sources/Hyprism.MachOLoader

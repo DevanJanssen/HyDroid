@@ -34,13 +34,24 @@ public sealed partial class InstanceListView : UserControl
     private void OnOpenCreatorClicked(object? sender, RoutedEventArgs args)
         => CreateRequested?.Invoke(sender, args);
 
-    private static void OnInstanceMenuPointerPressed(object? sender, PointerPressedEventArgs args)
+    // Handlers named in XAML must not be static: on Android a static one receives the wrong arguments.
+    private void OnInstanceMenuPointerPressed(object? sender, PointerPressedEventArgs args)
         => args.Handled = true;
 
-    private static void OnToggleInstanceMenuPointerReleased(object? sender, PointerReleasedEventArgs args)
+    private void OnToggleInstanceMenuPointerReleased(object? sender, PointerReleasedEventArgs args)
     {
         if (sender is Border { DataContext: InstanceItemViewModel instance })
             instance.IsMenuOpen = !instance.IsMenuOpen;
+
+        args.Handled = true;
+    }
+
+    private void OnToggleInstanceMenuKeyDown(object? sender, KeyEventArgs args)
+    {
+        if (args.Key is not (Key.Space or Key.Enter) || sender is not Border { DataContext: InstanceItemViewModel instance })
+            return;
+
+        instance.IsMenuOpen = !instance.IsMenuOpen;
 
         args.Handled = true;
     }

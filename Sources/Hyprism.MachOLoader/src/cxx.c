@@ -278,6 +278,17 @@ static void sort_floats(float *first, float *last, void *less)
     qsort(first, (size_t)(last - first), sizeof *first, float_less);
 }
 
+static int ushort_less(const void *a, const void *b)
+{
+    return *(const unsigned short *)a - *(const unsigned short *)b;
+}
+
+static void sort_ushorts(unsigned short *first, unsigned short *last, void *less)
+{
+    (void)less;
+    qsort(first, (size_t)(last - first), sizeof *first, ushort_less);
+}
+
 #define BS "NSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE"
 
 const struct shim cxx_shims[] = {
@@ -309,5 +320,6 @@ const struct shim cxx_shims[] = {
     { "__ZNSt3__16chrono12steady_clock3nowEv", (void *)steady_now },
     { "__ZNSt3__112__next_primeEm", (void *)next_prime },
     { "__ZNSt3__16__sortIRNS_6__lessIffEEPfEEvT0_S5_T_", (void *)sort_floats },
+    { "__ZNSt3__16__sortIRNS_6__lessIttEEPtEEvT0_S5_T_", (void *)sort_ushorts },
 };
 const size_t cxx_shims_count = SHIM_COUNT(cxx_shims);

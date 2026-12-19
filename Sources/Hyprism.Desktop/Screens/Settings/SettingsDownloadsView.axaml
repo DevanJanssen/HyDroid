@@ -59,11 +59,13 @@ SPDX-License-Identifier: GPL-3.0-only
                         VerticalAlignment="Center" />
           <Grid Grid.Column="4">
             <Border x:Name="MirrorMoreTarget"
-                    Classes="sourceMoreTarget"
+                    Classes="sourceMoreTarget navigationTarget"
+                    Focusable="True"
                     Classes.open="{Binding IsMenuOpen}"
                     Cursor="Hand"
                     PointerPressed="OnMirrorMenuPointerPressed"
-                    PointerReleased="OnToggleMirrorMenuPointerReleased">
+                    PointerReleased="OnToggleMirrorMenuPointerReleased"
+                    KeyDown="OnToggleMirrorMenuKeyDown">
               <PathIcon Classes="sourceMoreIcon" Data="{StaticResource MoreVerticalIcon}" />
             </Border>
           </Grid>

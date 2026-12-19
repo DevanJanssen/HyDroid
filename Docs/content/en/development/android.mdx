@@ -38,11 +38,28 @@ Build the host libraries once, then the loader and the APK:
 cd Sources/Hyprism.MachOLoader
 ./deps.sh
 ./build.sh
+JAVA_HOME=/path/to/jdk-25 server/build-map.sh
 JAVA_HOME=/path/to/jdk-21 android/build-apk.sh
 adb install -r out/hyprism-game.apk
 ```
 
 `build.sh` produces `out/hyprism-macho`, a command line loader for `adb shell` tests, and `out/libmain.so` for the APK. `build-apk.sh` packages SDL's Java sources with a 64 MiB `SDLThread` stack, the host's `HytaleActivity` and `TlsBridge`, `libSDL3.so`, `libmain.so`, `libmobileglues.so`, and `libopenal.so` without Gradle.
+
+`server/build-map.sh` compiles the server plugin behind the second screen (`server/map/`) into `server/out/map.jar`. It downloads the Hytale server from Hytale's Maven repository to compile against. Pass the path of a `HytaleServer.jar` to use that file instead. The server is not part of the APK.
+
+## Quick install {/* #quick-install */}
+
+`android/quick-install.sh` tests a change to the loader sources in `src/`, the game's Java sources in `android/java/`, or the world server's launcher and plugin in `server/` on a device without a release. It rebuilds them, puts them in a copy of the installed app, signs the copy with the release key, and installs it over the app. Game files, the login, and worlds stay.
+
+Close the game, connect the device, and run the script from the repository root:
+
+```bash
+Sources/Hyprism.MachOLoader/android/quick-install.sh
+```
+
+The script asks for the keystore password. It reads `~/hydroid-release.keystore` unless `KEYSTORE` names another file. It installs nothing when the game is open or when the key does not match the installed app. The app keeps its version number, so the next release still installs as an update.
+
+The script needs the Android SDK, the NDK, JDK 25, and Git. CMake and Ninja are not needed, because it links against the SDL library of the installed app. Changes to the launcher need the full build.
 
 ## Release {/* #release */}
 
@@ -100,6 +117,20 @@ Useful environment entries:
 | `DOTNET_gcConcurrent=0` | Disables the background GC |
 
 NativeAOT reads `DOTNET_` values as hexadecimal without a `0x` prefix and silently ignores values it cannot parse.
+
+### Second screen {/* #second-screen */}
+
+To test the second screen on a device that has one display, simulate the AYN Thor's lower screen:
+
+```bash
+adb shell settings put global overlay_display_devices 1240x1080/369
+```
+
+The display appears as a window on the main screen. Remove it after the test:
+
+```bash
+adb shell settings delete global overlay_display_devices
+```
 
 ## Debugging {/* #debugging */}
 

@@ -545,6 +545,13 @@ public sealed partial class InstancesView : UserControl
         return _layoutHost.TryCloseDetail();
     }
 
+    /// <summary>Shows the current instance instead of the list when there is room for only one.</summary>
+    public void OpenDetail()
+    {
+        if (DataContext is InstancesViewModel { HasInstances: true })
+            _layoutHost.OpenDetail();
+    }
+
     public bool TryNavigateBack()
     {
         if (DataContext is InstancesViewModel { IsWorldDeletionOpen: true } worldViewModel)

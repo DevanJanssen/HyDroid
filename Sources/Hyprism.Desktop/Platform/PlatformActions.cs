@@ -12,6 +12,9 @@ public static class PlatformActions
     /// <summary>Opens the game host's world pre-generation screen (Android).</summary>
     public static Action? PregenerateWorld { get; set; }
 
+    /// <summary>Whether a gamepad is connected, so the launcher starts with Play selected (Android).</summary>
+    public static Func<bool> HasGamepad { get; set; } = static () => false;
+
     /// <summary>Whether <see cref="PregenerateWorld"/> is available here.</summary>
     public static bool CanPregenerateWorld => PregenerateWorld is not null;
 

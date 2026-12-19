@@ -1,0 +1,11 @@
+{
+  "Group": "HyDroid",
+  "Name": "SecondScreenMap",
+  "Version": "1.0.0",
+  "Description": "Shares the world map and the player's position with HyDroid's second screen.",
+  "Main": "org.hydroid.map.MapPlugin",
+  "ServerVersion": "*",
+  "Dependencies": {
+    "Hytale:Universe": "*"
+  }
+}

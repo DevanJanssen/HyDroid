@@ -53,6 +53,7 @@ public class SetupActivity extends Activity {
             try {
                 setup.run();
                 applyRenderHeight();
+                GameSettings.applyGameValues(this);
                 java.io.File world = worldToPregenerate();
                 runOnUiThread(() -> {
                     if (world != null)

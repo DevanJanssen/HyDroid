@@ -42,6 +42,35 @@ To get updates automatically, add `https://github.com/DevanJanssen/HyDroid` to [
 > [!WARNING]
 > HyDroid cannot be installed over HytaleMobile because the two are signed with different keys. Uninstalling HytaleMobile also deletes its game files and local worlds, so back up your worlds first.
 
+## Play with a controller
+
+Connect a controller, or use the built-in one on a handheld. The on-screen controls turn off by themselves.
+
+The controller also works in the launcher. When the launcher opens, the instance you played last is selected, so press **A** to launch it.
+
+| Button | Action |
+| --- | --- |
+| D-pad or left stick | Move the selection |
+| **A** | Select |
+| **B** | Go back, or close a menu or dialog |
+| **LB** and **RB** | Change the page: **Instances**, **News**, **Profiles**, **Settings** |
+
+In the game, to change the resolution, battery mode and other device settings, touch the screen. The settings button appears at the top for five seconds. Drag it to move it. In the settings, **LB** and **RB** change the section, the D-pad moves, **A** selects, and **B** closes.
+
+## Use a second screen
+
+On a device with two screens, such as the AYN Thor, the second screen has three tabs:
+
+- **Map:** the map around you with the compass at the top and your coordinates on the right. The map also shows the day and time, the biome, the frame rate, and a zoom from 0.5x to 4x.
+- **Inventory:** your character, armor, and items. Tap an item and then a slot to move it, or drag it there. **Quick** moves the selected item between the inventory and the hotbar, or puts armor on. **Split** moves half of it to a free slot, **Drop** drops it, and **Sort** sorts the inventory.
+- **Settings:** render distance, field of view, brightness, volume, and other options. Render distance and field of view change after a restart of the game.
+
+**Hotbar** in the **Settings** tab chooses where the hotbar is: **Classic** (main screen), or the top or bottom of the second screen. Tap a slot there to select it.
+
+The map, inventory, and hotbar work in worlds that run on your own device, not on online servers.
+
+Select **All options...** to open the full settings. **Second screen** there turns parts of the map page on or off. The game's own compass is hidden while the **Map** tab shows it.
+
 ## Screenshots
 
 | Touch controls | Combat |

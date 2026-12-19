@@ -111,11 +111,13 @@ SPDX-License-Identifier: GPL-3.0-only
                 </Button>
 
                     <Border x:Name="ProfileMoreTarget"
-                            Classes="managerListMoreTarget profileMoreTarget"
+                            Classes="managerListMoreTarget profileMoreTarget navigationTarget"
+                            Focusable="True"
                             Classes.open="{Binding IsMenuOpen}"
                             Cursor="Hand"
                             PointerPressed="OnProfileMenuPointerPressed"
-                            PointerReleased="OnToggleProfileMenuPointerReleased">
+                            PointerReleased="OnToggleProfileMenuPointerReleased"
+                            KeyDown="OnToggleProfileMenuKeyDown">
                       <PathIcon Classes="managerListMoreIcon" Data="{StaticResource MoreVerticalIcon}" />
                     </Border>
 

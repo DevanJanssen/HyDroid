@@ -238,6 +238,14 @@ public partial class GameLauncher : IGameLauncher
             await localNode.EnsureReadyAsync(versionPath, ct);
         }
 
+        // Recorded at launch too: Android can stop the launcher while the game runs, and the launcher
+        // opens on the instance played last.
+        if (_instances.GetInstanceMeta(versionPath) is { } meta)
+        {
+            meta.LastPlayedAt = DateTime.UtcNow;
+            _instances.SaveInstanceMeta(versionPath, meta);
+        }
+
         if (_externalHost is not null)
         {
             await LaunchInExternalHostAsync(

@@ -300,6 +300,17 @@ public sealed partial class InstanceModsView : UserControl
         viewModel.SelectModCatalogPreviewCommand.Execute(item);
     }
 
+    private void OnCatalogModKeyUp(object? sender, KeyEventArgs args)
+    {
+        if (args.Key is not (Key.Space or Key.Enter) ||
+            args.Source is not ListBoxItem { DataContext: ModCatalogItemViewModel item } ||
+            DataContext is not InstancesViewModel viewModel)
+            return;
+
+        viewModel.SelectModCatalogPreviewCommand.Execute(item);
+        args.Handled = true;
+    }
+
     private void OnModCatalogScrollChanged(object? sender, ScrollChangedEventArgs args)
     {
         if (args.OffsetDelta.Y >= 0 && args.Source is ScrollViewer scrollViewer)

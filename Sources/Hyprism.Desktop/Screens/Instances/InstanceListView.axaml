@@ -90,11 +90,13 @@ SPDX-License-Identifier: GPL-3.0-only
                       </Grid>
                     </Button>
                         <Border x:Name="InstanceMoreTarget"
-                                Classes="managerListMoreTarget"
+                                Classes="managerListMoreTarget navigationTarget"
+                                Focusable="True"
                                 Classes.open="{Binding IsMenuOpen}"
                                 Cursor="Hand"
                                 PointerPressed="OnInstanceMenuPointerPressed"
-                                PointerReleased="OnToggleInstanceMenuPointerReleased">
+                                PointerReleased="OnToggleInstanceMenuPointerReleased"
+                                KeyDown="OnToggleInstanceMenuKeyDown">
                           <PathIcon Classes="managerListMoreIcon"
                                     Data="{StaticResource MoreVerticalIcon}" />
                         </Border>

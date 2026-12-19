@@ -150,6 +150,9 @@ SPDX-License-Identifier: GPL-3.0-only
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="Padding" Value="10,9" />
   </Style>
+  <Style Selector="CheckBox.uiSelectionCheck.row:focus-visible">
+    <Setter Property="Background" Value="{DynamicResource ItemHoverBrush}" />
+  </Style>
 
   <Style Selector="Border.radioSelectionIndicator">
     <Setter Property="Width" Value="18" />

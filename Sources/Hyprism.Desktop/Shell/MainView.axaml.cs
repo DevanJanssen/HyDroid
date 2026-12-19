@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Hyprism.Desktop.Controls;
+using Hyprism.Desktop.Platform;
 using Hyprism.Desktop.Screens.Instances;
 using Hyprism.Desktop.Screens.Settings;
 
@@ -21,6 +22,7 @@ public sealed partial class MainView : UserControl
     private bool _isSectionWarmUpStarted;
     private bool _isStartupLoadingHiding;
     private INotifyPropertyChanged? _observedViewModel;
+    private DirectionalNavigation? _navigation;
 
     private ScaleTransform LauncherShellScale =>
         ((TransformGroup)LauncherShell.RenderTransform!).Children.OfType<ScaleTransform>().Single();
@@ -178,6 +180,7 @@ public sealed partial class MainView : UserControl
         _isStartupLoadingHiding = false;
         LauncherShell.IsHitTestVisible = true;
         StartupAnimation.Stop();
+        SelectForGamepad();
     }
 
     internal async Task RevealLauncherFromOnboardingAsync(OnboardingViewModel onboarding)
@@ -212,6 +215,7 @@ public sealed partial class MainView : UserControl
             onboarding.FinishCompletion();
             OnboardingScreen.Opacity = 1;
             LauncherShell.IsHitTestVisible = true;
+            SelectForGamepad();
         }
     }
 
@@ -272,6 +276,57 @@ public sealed partial class MainView : UserControl
     }
 
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _navigation?.Detach();
+        _navigation = TopLevel.GetTopLevel(this) is { } topLevel
+            ? new DirectionalNavigation(topLevel, FindDefaultTarget, ChangePage)
+            : null;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _navigation?.Detach();
+        _navigation = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <summary>With a gamepad connected, selects Play so that one press starts the game.</summary>
+    public void SelectForGamepad()
+    {
+        if (!StartupLoadingScreen.IsVisible && PlatformActions.HasGamepad())
+        {
+            // A narrow window opens on the list, where Play is one step away.
+            MainSceneSurface.GetVisualDescendants().OfType<InstancesView>().FirstOrDefault()?.OpenDetail();
+            _navigation?.SelectDefault();
+        }
+    }
+
+    /// <summary>Restores the selection after the game or another app was in front.</summary>
+    public void ResumeGamepadSelection()
+    {
+        if (!StartupLoadingScreen.IsVisible && DirectionalNavigation.IsActive)
+            _navigation?.Resume();
+    }
+
+    private bool ChangePage(int step)
+        => DataContext is MainWindowViewModel { IsOnboardingVisible: false } viewModel &&
+           viewModel.NavigateToAdjacentPage(step);
+
+    /// <summary>Play on Instances, otherwise the first control of the page beside the sidebar.</summary>
+    private Control? FindDefaultTarget()
+    {
+        var buttons = MainSceneSurface.GetVisualDescendants().OfType<Button>()
+            .Where(button => button is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true })
+            .ToArray();
+        return (DataContext is MainWindowViewModel { IsInstances: true } viewModel
+                   ? buttons.FirstOrDefault(button =>
+                       ReferenceEquals(button.Command, viewModel.Instances.RunManagedInstanceCommand))
+                   : null)
+               ?? buttons.FirstOrDefault();
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         if (e.Key == Key.Escape &&
@@ -300,6 +355,16 @@ public sealed partial class MainView : UserControl
             DataContext is MainWindowViewModel { IsNews: true, News: { HasSelectedNewsItem: true } } viewModel)
         {
             viewModel.News.CloseNewsArticleCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        // Nothing left to close: return to the sidebar instead of leaving the launcher.
+        if (e.Key == Key.Escape && DirectionalNavigation.IsActive &&
+            PrimaryNavigation.Children.OfType<Button>()
+                .FirstOrDefault(button => button.Classes.Contains("selected")) is { } current)
+        {
+            current.Focus(NavigationMethod.Directional);
             e.Handled = true;
             return;
         }

@@ -640,7 +640,8 @@ SPDX-License-Identifier: GPL-3.0-only
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector=":is(UserControl) Button.managerCompactMenuAction:not(.danger):pointerover">
+  <!-- Popups cover the selection outline, so a menu fills the selected entry instead. -->
+  <Style Selector=":is(UserControl) Button.managerCompactMenuAction:not(.danger):pointerover, :is(UserControl) Button.managerCompactMenuAction:not(.danger):focus-visible">
     <Setter Property="Background" Value="{DynamicResource ItemHoverBrush}" />
     <Setter Property="RenderTransform" Value="{x:Null}" />
   </Style>
@@ -648,7 +649,7 @@ SPDX-License-Identifier: GPL-3.0-only
     <Setter Property="Background" Value="{DynamicResource DangerPopupTransparentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource DangerSoftBrush}" />
   </Style>
-  <Style Selector=":is(UserControl) Button.managerCompactMenuAction.danger:pointerover">
+  <Style Selector=":is(UserControl) Button.managerCompactMenuAction.danger:pointerover, :is(UserControl) Button.managerCompactMenuAction.danger:focus-visible">
     <Setter Property="Background" Value="{DynamicResource DangerSoftSurfaceBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
   </Style>

@@ -3326,7 +3326,7 @@ public sealed partial class InstancesViewModel : ObservableObject, IDisposable
         var requestedManagedInstanceId = _managedInstance?.Id;
         var managedInstance = items.FirstOrDefault(instance =>
                 string.Equals(instance.Id, requestedManagedInstanceId, StringComparison.Ordinal))
-            ?? items.FirstOrDefault();
+            ?? items.MaxBy(LastPlayedAt);
         var managedInstanceId = managedInstance?.Id;
 
         var presentedInstances = items
@@ -3383,6 +3383,11 @@ public sealed partial class InstancesViewModel : ObservableObject, IDisposable
             _ = LoadInstanceWorldsAsync();
         }
     }
+
+    private DateTime LastPlayedAt(InstanceInfo instance)
+        => _instances.GetInstancePathById(instance.Id) is { Length: > 0 } path
+            ? _instances.GetInstanceMeta(path)?.LastPlayedAt ?? DateTime.MinValue
+            : DateTime.MinValue;
 
     private void RefreshInstanceInstalledState(InstanceInfo instance)
     {

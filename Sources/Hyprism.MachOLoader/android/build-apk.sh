@@ -27,6 +27,8 @@ javac --release 11 -nowarn -classpath "$jar" -d "$work/classes" \
 # assets/java is the world server launcher; HytaleActivity copies it to files/java.
 mkdir -p "$work/assets"
 cp "$root/server/java" "$work/assets/java"
+# assets/map.jar: the second screen's server plugin (server/build-map.sh); SecondScreen installs it.
+cp "$root/server/out/map.jar" "$work/assets/map.jar"
 # assets/icons: the on-screen gamepad icons (Lucide, ISC).
 cp -R "$here/assets/icons" "$work/assets/icons"
 rm -f "$work/assets/icons/README.md"

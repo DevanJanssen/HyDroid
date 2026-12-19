@@ -9,6 +9,8 @@
 
 #include <SDL3/SDL.h>
 #include <dlfcn.h>
+#include <jni.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -260,9 +262,19 @@ static SDL_FunctionPointer w_GL_GetProcAddress(const char *proc)
 // interval between buffer swaps, and how long SDL_GL_SwapWindow blocked (waiting for the GPU or vsync).
 void gl_tune_frame(void);
 
+static atomic_uint g_frames;
+
+/// Frames shown so far, for the frame rate on the second screen.
+JNIEXPORT jint JNICALL Java_org_hyprism_game_SecondScreenView_nativeFrames(JNIEnv *env, jclass cls)
+{
+    (void)env; (void)cls;
+    return (jint)atomic_load_explicit(&g_frames, memory_order_relaxed);
+}
+
 static bool w_GL_SwapWindow(SDL_Window *window)
 {
     REAL(SDL_GL_SwapWindow);
+    atomic_fetch_add_explicit(&g_frames, 1, memory_order_relaxed);
     gl_tune_frame();
     static int perf = -1;
     if (perf < 0)
@@ -356,7 +368,7 @@ void *sdl_scale_lookup(void *sdl_handle, const char *symbol)
         return (void *)w_GL_GetProcAddress;
     if (strcmp(symbol, "SDL_GL_SetSwapInterval") == 0)
         return (void *)w_GL_SetSwapInterval;
-    if (strcmp(symbol, "SDL_GL_SwapWindow") == 0 && (getenv("HYPRISM_PERF") || getenv("HYPRISM_GPU_PROFILE")))
+    if (strcmp(symbol, "SDL_GL_SwapWindow") == 0)
         return (void *)w_GL_SwapWindow;
     if (strcmp(symbol, "SDL_GetDisplayContentScale") == 0 && getenv("HYPRISM_CONTENT_SCALE"))
         return (void *)w_GetDisplayContentScale;

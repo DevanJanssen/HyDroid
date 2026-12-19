@@ -224,13 +224,24 @@ public sealed partial class ProfilesView : UserControl
     private void OnCompactProfilesBackClicked(object? sender, RoutedEventArgs args)
         => TryCloseCompactContent();
 
-    private static void OnProfileMenuPointerPressed(object? sender, PointerPressedEventArgs args)
+    // Handlers named in XAML must not be static: on Android a static one receives the wrong arguments.
+    private void OnProfileMenuPointerPressed(object? sender, PointerPressedEventArgs args)
         => args.Handled = true;
 
     private void OnToggleProfileMenuPointerReleased(object? sender, PointerReleasedEventArgs args)
     {
         if (sender is Border { DataContext: ProfileItemViewModel profile })
             profile.IsMenuOpen = !profile.IsMenuOpen;
+
+        args.Handled = true;
+    }
+
+    private void OnToggleProfileMenuKeyDown(object? sender, KeyEventArgs args)
+    {
+        if (args.Key is not (Key.Space or Key.Enter) || sender is not Border { DataContext: ProfileItemViewModel profile })
+            return;
+
+        profile.IsMenuOpen = !profile.IsMenuOpen;
 
         args.Handled = true;
     }

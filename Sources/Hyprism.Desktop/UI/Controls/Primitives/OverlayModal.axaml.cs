@@ -335,7 +335,7 @@ public sealed partial class OverlayModal : UserControl
                 control.IsEnabled &&
                 control.Focusable)
             {
-                control.Focus();
+                control.Focus(DirectionalNavigation.RestoreMethod);
                 return;
             }
 
@@ -355,7 +355,7 @@ public sealed partial class OverlayModal : UserControl
 
             var target = InitialFocusTarget;
             if (target is { IsVisible: true, IsEnabled: true, Focusable: true })
-                target.Focus();
+                target.Focus(DirectionalNavigation.RestoreMethod);
             else
                 Focus();
         }, DispatcherPriority.Loaded);

@@ -246,6 +246,7 @@ public class GamepadOverlay extends View {
     void restore() {
         ready = true;
         setGamepadEnabled(prefs.getBoolean("enabled", false));
+        showGear();
     }
 
     private void setGamepadEnabled(boolean on) {
@@ -269,10 +270,10 @@ public class GamepadOverlay extends View {
     }
 
     // The top bar also stays while the pad is off, so it can be turned back on. With a real gamepad only the
-    // gear stays: it is the one way to the settings panel, also on handhelds with built-in controls.
+    // gear is left, for a moment after a touch: it is the one way to the settings panel.
     private boolean visible(Control c) {
         if (physical)
-            return isGear(c);
+            return isGear(c) && gearShown;
         // With touch aiming the attack/break button is replaced by holding a finger on the view; the
         // shield (defend, and place with a block) stays.
         if (touchAim && c.axis == RIGHT_TRIGGER)
@@ -291,6 +292,27 @@ public class GamepadOverlay extends View {
     }
 
     private Control actionControl;
+    // With a real gamepad the settings button has its own place, in fractions of the screen: the middle,
+    // under the game's compass, until the player drags it somewhere else.
+    private float gearX = 0.5f, gearY = 0.09f, gearDownX, gearDownY;
+    private boolean gearMoved;
+    private static final int GEAR_MS = 5000;
+    private boolean gearShown;
+    private final Runnable hideGear = () -> {
+        if (actionControl != null) {
+            showGear(); // still under a finger
+            return;
+        }
+        gearShown = false;
+        invalidate();
+    };
+
+    private void showGear() {
+        gearShown = true;
+        handler.removeCallbacks(hideGear);
+        handler.postDelayed(hideGear, GEAR_MS);
+        invalidate();
+    }
 
     void setOnOpenSettings(Runnable open) {
         onOpenSettings = open;
@@ -362,6 +384,7 @@ public class GamepadOverlay extends View {
         InputManager im = (InputManager) getContext().getSystemService(Context.INPUT_SERVICE);
         im.unregisterInputDeviceListener(devices);
         handler.removeCallbacks(poll);
+        handler.removeCallbacks(hideGear);
         releaseHotbarKey();
         super.onDetachedFromWindow();
     }
@@ -376,11 +399,16 @@ public class GamepadOverlay extends View {
     }
 
     private float cx(Control c) {
+        if (physical && isGear(c))
+            return gearX * getWidth();
         float x = c.fx * getHeight();
         return c.edge == EDGE_RIGHT ? getWidth() - x : c.edge == EDGE_CENTER ? getWidth() / 2f + x : x;
     }
 
-    private float cy(Control c) { return c.fy * getHeight(); }
+    private float cy(Control c) {
+        return (physical && isGear(c) ? gearY : c.fy) * getHeight();
+    }
+
     private float half(Control c) {
         return c.side * getHeight() * (c.shape == TILE_SHAPE ? 1f : controlScale) / 2;
     }
@@ -414,6 +442,9 @@ public class GamepadOverlay extends View {
         int index = e.getActionIndex();
         int id = e.getPointerId(index);
         float x = e.getX(index), y = e.getY(index);
+        // Posted, so the touch that brings the gear back does not press it.
+        if (physical && action == MotionEvent.ACTION_DOWN)
+            handler.post(this::showGear);
         if (editing)
             return editTouch(action, id, x, y, e);
 
@@ -428,6 +459,9 @@ public class GamepadOverlay extends View {
             if (top != null && isAction(top)) {
                 roles.put(id, ROLE_GEAR);
                 actionControl = top;
+                gearMoved = false;
+                gearDownX = x;
+                gearDownY = y;
                 top.down = true;
                 invalidate();
                 return true;
@@ -473,6 +507,10 @@ public class GamepadOverlay extends View {
             for (int i = 0; i < e.getPointerCount(); i++) {
                 int pid = e.getPointerId(i);
                 Integer role = roles.get(pid);
+                if (role != null && role == ROLE_GEAR && physical) {
+                    dragGear(e.getX(i), e.getY(i), slop);
+                    continue;
+                }
                 float[] prev = last.get(pid);
                 if (role == null || prev == null)
                     continue;
@@ -547,7 +585,7 @@ public class GamepadOverlay extends View {
     }
 
     // A short key press through SDL's own Android key path (see the note above).
-    private void tapKey(int keycode) {
+    void tapKey(int keycode) {
         releaseHotbarKey();
         hotbarKey = keycode;
         org.libsdl.app.SDLActivity.onNativeKeyDown(hotbarKey);
@@ -591,6 +629,15 @@ public class GamepadOverlay extends View {
         }
     }
 
+    private void dragGear(float x, float y, float slop) {
+        if (!gearMoved && Math.hypot(x - gearDownX, y - gearDownY) <= slop)
+            return;
+        gearMoved = true;
+        float r = half(actionControl);
+        gearX = Math.max(r, Math.min(getWidth() - r, x)) / getWidth();
+        gearY = Math.max(r, Math.min(getHeight() - r, y)) / getHeight();
+    }
+
     private boolean overAction(float x, float y) {
         Control c = hit(x, y);
         return c != null && c == actionControl;
@@ -605,7 +652,10 @@ public class GamepadOverlay extends View {
             actionControl = null;
             if (a != null)
                 a.down = false;
-            if (onAction && a != null) {
+            if (gearMoved) {
+                gearMoved = false;
+                prefs.edit().putFloat("gearX", gearX).putFloat("gearY", gearY).apply();
+            } else if (onAction && a != null) {
                 if (isGear(a)) {
                     if (onOpenSettings != null)
                         onOpenSettings.run();
@@ -928,6 +978,8 @@ public class GamepadOverlay extends View {
 
     private void loadLayout() {
         opacity = prefs.getFloat("opacity", 1f);
+        gearX = prefs.getFloat("gearX", gearX);
+        gearY = prefs.getFloat("gearY", gearY);
         for (Control c : controls) {
             String v = prefs.getString("pos2." + c.icon, null);
             if (v == null)

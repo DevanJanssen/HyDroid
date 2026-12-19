@@ -67,10 +67,13 @@ At the same priority, a later matching style wins. Class and pseudo-class select
 | `SmoothScrollViewer` | `UI/Controls/Primitives` | Application-owned scrolling with shared wheel and touchpad behavior |
 | `DeferredContentControl` | `UI/Controls/Layout` | Delayed creation of expensive screen content |
 | `ReorderableListController` | `UI/Controls/Interaction` | Drag handles, previews, and drop position calculations |
+| `DirectionalNavigation` | `UI/Controls/Interaction` | Selection with arrow keys and gamepads across pages, menus, and dialogs |
 | `AspectRatioPanel` | `UI/Controls/Layout` | Media surfaces that must retain a stable aspect ratio |
 | `StorageUsageBarPanel` | `UI/Controls/Layout` | Storage usage segments with shared measurement behavior |
 
 Use a component from this catalog before adding a new selector or helper to a screen. If the existing API cannot express the screen state, extend the component contract or record why the screen must stay local.
+
+`DirectionalNavigation` finds standard input controls by itself. Give any other control that people can select the `navigationTarget` class, `Focusable="True"`, and a `KeyDown` handler for Space and Enter.
 
 `WizardHost` handles Escape in the active wizard: it releases a focused text field, cancels a registered operation, returns to the previous step, or closes the wizard. Screens register their step commands and close action. When the master-detail layout crosses its compact breakpoint, screens synchronize the host with the current wizard state to finish an interrupted transition. A wizard with no active transition keeps its current step and reveal animation during the layout change. Opening a wizard or a step transition configured to replay the reveal starts playback.
 

@@ -215,6 +215,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable,
         }
     }
 
+    /// <summary>Opens the next (1) or previous (-1) sidebar page.</summary>
+    public bool NavigateToAdjacentPage(int step)
+    {
+        string[] pages = [InstancesPage, NewsPage, ProfilesPage, SettingsPage];
+        var index = Array.IndexOf(pages, CurrentPage) + step;
+        if (index < 0 || index >= pages.Length)
+            return false;
+
+        Navigate(pages[index]);
+        return true;
+    }
+
     public void BeginStartupLoading()
     {
         StartupLoadingStatus = _localizer["startup.loading.content"];

@@ -40,6 +40,7 @@ public class MainApplication : AvaloniaAndroidApplication<App>
             intent.AddFlags(global::Android.Content.ActivityFlags.NewTask);
             context.StartActivity(intent);
         };
+        Hyprism.Desktop.Platform.PlatformActions.HasGamepad = MainActivity.HasGamepad;
         Hyprism.Core.Game.Patching.ButlerClient.BundledButlerPath =
             System.IO.Path.Combine(ApplicationInfo!.NativeLibraryDir!, "libpwrapply.so");
         Hyprism.Core.Accounts.HytaleAuthenticator.KeepRunning = KeepAlive.BeginLogin;

@@ -22,9 +22,19 @@ This page describes the maintained design. The build steps are in the [Android d
 
 The launcher keeps `Hyprism.Desktop` as its assembly name so `avares://Hyprism.Desktop/` resources and the `Hyprism.Desktop.Localization.Resources` names resolve without changes. The window content lives in `MainView`, which `MainWindow` hosts on desktop and the Android activity shows directly.
 
+`MainActivity` translates gamepad buttons to keys: **A** to D-pad center, **B** to Escape, and the shoulder buttons to Ctrl+Page Up and Ctrl+Page Down. Android itself sends the D-pad and left stick as arrow keys. `DirectionalNavigation` in the shared UI moves the selection with those keys. `PlatformActions.HasGamepad` tells `MainView` whether to open the last played instance with its launch button selected.
+
+Event handlers that XAML names must be instance methods. On Android a static handler receives the wrong arguments, which can crash the launcher.
+
 While the game installs or a login waits for the browser, `KeepAlive` runs the foreground service `KeepAliveService`, so Android keeps the launcher, the processor, and Wi-Fi awake when the screen is off or another app is open. `BackgroundInstallReporter` reports the installation progress for its notification, and `HytaleAuthenticator.KeepRunning` covers the login. Without the service Android freezes or ends the launcher, and the browser cannot reach its callback on `127.0.0.1`.
 
 Before the local server starts, `ServerSetup` makes a copy of `HytaleServer.jar` with Android builds of its Zstandard and QUICHE libraries. Servers from 0.8.2 load them from `native/linux-arm64`. Older servers support Linux only on x64, so the copy also changes their processor check.
+
+On a device with a second display, `SecondScreen` opens an Android `Presentation` that never takes the input focus. `SecondScreenView` draws the **Map**, **Inventory**, and **Settings** tabs and the hotbar in it, with images and item icons that it reads from the installed game. It installs the server plugin from `assets/map.jar` as `files/server/map.jar`, and removes it when there is no second display or the option is off. With that file present, the server launcher (`files/java`) adds it to the class path, where Hytale loads it as a built-in plugin.
+
+The plugin (`server/map/`) sends the world owner's position, map images that the server already made, map markers, time, and inventory through a Unix socket in the app's private folder. `MapPlugin.java` describes the messages. Inventory actions go back through the socket to the same server handlers as the game's own requests, so the game's rules decide about them. The plugin hides the game's compass and hotbar for the world owner while the second screen draws them, and shows them again when the option or the screen is turned off. These parts therefore work only for worlds that run on the device.
+
+The **Settings** tab keeps the chosen render distance and field of view until the next start, when `SetupActivity` writes them to the game's `Settings.json`. The open game would overwrite the file. Brightness applies to the game's window, and volume is Android's media volume.
 
 ## Launch flow {/* #launch-flow */}
 

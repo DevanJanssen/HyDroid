@@ -3,116 +3,272 @@
 
 package org.hyprism.game;
 
-import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.view.FocusFinder;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * The phone options, inside the game: a native panel drawn over it, opened from the gear in the touch
- * controls' top bar. The game's own settings screen is the client's and cannot take new entries, so
- * the options that only exist on the phone live here instead of in the launcher.
+ * The device options, inside the game: a native panel drawn over it in the game's style, opened from the
+ * settings button. The game's own settings screen is the client's and cannot take new entries, so the
+ * options that only exist here live in this panel instead of in the launcher. It is laid out for a small
+ * landscape screen and works with touch and with a gamepad: LB and RB change the section, the D-pad
+ * moves, A selects and B closes.
  */
 final class GameSettingsPanel extends FrameLayout {
-    private static final int BG = 0xFF16181D, TEXT = 0xFFE9ECF2, HINT = 0xFF9AA0AB, ACCENT = 0xFFF2B33D,
-        CHIP = 0xFF262A32, LINE = 0xFF2C3038;
+    private static final int BG = 0xF7141A26, RAIL = 0xFF0F141E, ROW = 0xFF1D2636, ROW_FOCUS = 0xFF27334A,
+        EDGE = 0xFF2E3B54, TEXT = 0xFFFFFFFF, HINT = 0xFFB4BFD4, ACCENT = 0xFFF2B33D, ON_ACCENT = 0xFF141409;
+    private static final String PERFORMANCE = "Performance", SECOND = "Second screen", TOUCH = "Touch controls",
+        WORLDS = "Worlds";
 
     private final HytaleActivity activity;
     private final GamepadOverlay pad;
-    private final LinearLayout card;
-    private final TextView restartNote;
-    private final Button restartButton, edit;
-    private final TextView[] chips = new TextView[GameSettings.RESOLUTIONS.length];
+    private final SecondScreen second;
+    private final Typeface bold, regular;
+    private final LinearLayout rail, page, footer;
+    private final ScrollView scroll;
+    private String section = PERFORMANCE;
 
-    GameSettingsPanel(HytaleActivity activity, GamepadOverlay pad) {
+    GameSettingsPanel(HytaleActivity activity, GamepadOverlay pad, SecondScreen second) {
         super(activity);
         this.activity = activity;
         this.pad = pad;
+        this.second = second;
+        bold = activity.gameFont("ExtraBold");
+        regular = activity.gameFont("SemiBold");
         setVisibility(GONE);
         setClickable(true); // swallows every touch, so nothing reaches the game or the controls
-        setOnClickListener(v -> hide()); // a tap outside the card closes it
-        setBackgroundColor(0xB3000000);
+        setFocusableInTouchMode(true); // and every button
+        setDefaultFocusHighlightEnabled(false);
+        setBackgroundColor(0x99000000);
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setFillViewport(false);
-        card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.VERTICAL);
-        int pad16 = dp(20);
-        card.setPadding(pad16, pad16, pad16, pad16);
-        card.setBackground(round(BG, dp(16)));
-        scroll.addView(card, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(560), ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.CENTER);
-        lp.topMargin = lp.bottomMargin = dp(12);
-        addView(scroll, lp);
+        LinearLayout card = new LinearLayout(activity);
+        card.setBackground(box(BG, EDGE, dp(1)));
+        card.setClipToOutline(true);
+        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+        lp.setMargins(dp(24), dp(16), dp(24), dp(16));
+        addView(card, lp);
 
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text("Phone settings", 20, TEXT, true);
-        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        Button close = button("Close", false);
+        rail = column();
+        rail.setPadding(dp(14), dp(16), dp(14), dp(14));
+        rail.setBackgroundColor(RAIL);
+        card.addView(rail, new LinearLayout.LayoutParams(dp(204), ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout right = column();
+        card.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        scroll = new ScrollView(activity);
+        scroll.setFocusable(false); // only its rows can be selected
+        page = column();
+        page.setPadding(dp(20), dp(16), dp(20), dp(16));
+        scroll.addView(page);
+        right.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        footer = new LinearLayout(activity);
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        footer.setPadding(dp(20), dp(8), dp(20), dp(8));
+        footer.setBackgroundColor(RAIL);
+        footer.addView(text("Restart the game to apply your changes.", 14, ACCENT, regular),
+            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView restart = button("Restart now", true);
+        restart.setOnClickListener(v -> activity.restartGame());
+        footer.addView(restart);
+        right.addView(footer);
+    }
+
+    void show() {
+        pad.panelOpened();
+        setVisibility(VISIBLE);
+        open(section);
+    }
+
+    void hide() {
+        setVisibility(GONE);
+        HytaleActivity.focusGame();
+        pad.panelClosed();
+    }
+
+    boolean isOpen() {
+        return getVisibility() == VISIBLE;
+    }
+
+    /** Keeps the selection inside the panel. */
+    @Override
+    public View focusSearch(View focused, int direction) {
+        return FocusFinder.getInstance().findNextFocus(this, focused, direction);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0;
+        switch (event.getKeyCode()) {
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                // Nothing is selected after a touch or in a new section: the first press selects the first row.
+                if (isFocused()) {
+                    if (down)
+                        page.requestFocus();
+                    return true;
+                }
+                return super.dispatchKeyEvent(event);
+            case KeyEvent.KEYCODE_BUTTON_A:
+                View focused = findFocus();
+                if (down && focused != null && focused != this)
+                    focused.performClick();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_B:
+                if (event.getAction() == KeyEvent.ACTION_UP) // not before, or the game would get the release
+                    hide();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_L1:
+            case KeyEvent.KEYCODE_BUTTON_R1:
+                if (down) {
+                    List<String> all = sections();
+                    int step = event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_R1 ? 1 : all.size() - 1;
+                    open(all.get((all.indexOf(section) + step) % all.size()));
+                    page.requestFocus();
+                }
+                return true;
+            default:
+                return super.dispatchKeyEvent(event);
+        }
+    }
+
+    // ---- sections -------------------------------------------------------------------------------
+
+    /** Only what this device can use: no touch controls next to a real gamepad, for example. */
+    private List<String> sections() {
+        List<String> all = new ArrayList<>();
+        all.add(PERFORMANCE);
+        if (second.available())
+            all.add(SECOND);
+        if (!pad.hasPhysicalGamepad())
+            all.add(TOUCH);
+        all.add(WORLDS);
+        return all;
+    }
+
+    private void open(String wanted) {
+        List<String> all = sections();
+        section = all.contains(wanted) ? wanted : PERFORMANCE;
+        requestFocus(); // the selected view goes away, and the game must not get the focus
+
+        rail.removeAllViews();
+        TextView title = text("SETTINGS", 22, TEXT, bold);
+        title.setPadding(dp(8), 0, 0, dp(12));
+        rail.addView(title);
+        for (String name : all) {
+            boolean here = name.equals(section);
+            TextView tab = text(name, 16, here ? ACCENT : HINT, bold);
+            tab.setPadding(dp(12), dp(11), dp(8), dp(11));
+            tab.setBackground(focusable(here ? ROW : RAIL));
+            tab.setFocusable(true);
+            tab.setOnClickListener(v -> {
+                open(name);
+                page.requestFocus();
+            });
+            rail.addView(tab, below(0));
+        }
+        rail.addView(new View(activity), new LinearLayout.LayoutParams(0, 0, 1));
+        if (pad.hasPhysicalGamepad())
+            rail.addView(text("LB / RB  Section\nA  Select     B  Close", 12, HINT, regular), below(0));
+        TextView close = button("Close", false);
         close.setOnClickListener(v -> hide());
-        header.addView(close);
-        card.addView(header);
+        rail.addView(close, below(10));
 
-        // 3D resolution
-        LinearLayout chipRow = new LinearLayout(activity);
-        chipRow.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 0; i < chips.length; i++) {
-            int height = GameSettings.RESOLUTIONS[i];
-            TextView chip = text(height == 0 ? "Game" : height + "p", 14, TEXT, true);
+        page.removeAllViews();
+        scroll.scrollTo(0, 0);
+        if (section.equals(PERFORMANCE))
+            performance();
+        else if (section.equals(SECOND))
+            secondScreen();
+        else if (section.equals(TOUCH))
+            touch();
+        else
+            toggle("Prepare new worlds", "Creates 1 km of land around you before you first play a new world, so exploring runs smoother. Takes a few minutes. You can skip it.",
+                GameSettings.pregenerate(activity), on -> GameSettings.setPregenerate(activity, on));
+        refreshRestart();
+    }
+
+    private void performance() {
+        LinearLayout chips = new LinearLayout(activity);
+        for (int height : GameSettings.RESOLUTIONS) {
+            boolean on = GameSettings.renderHeight(activity) == height;
+            TextView chip = text(height == 0 ? "Game" : height + "p", 15, on ? ON_ACCENT : TEXT, bold);
             chip.setGravity(Gravity.CENTER);
-            chip.setPadding(dp(10), dp(8), dp(10), dp(8));
+            chip.setPadding(0, dp(9), 0, dp(9));
+            chip.setBackground(focusable(on ? ACCENT : BG));
+            chip.setFocusable(true);
+            int index = chips.getChildCount();
             chip.setOnClickListener(v -> {
                 GameSettings.setRenderHeight(activity, height);
-                paintChips();
-                refreshRestart();
+                open(section);
+                ((ViewGroup) ((ViewGroup) page.getChildAt(0)).getChildAt(2)).getChildAt(index).requestFocus();
             });
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            cp.leftMargin = i == 0 ? 0 : dp(6);
-            chipRow.addView(chip, cp);
-            chips[i] = chip;
+            cp.leftMargin = index == 0 ? 0 : dp(8);
+            chips.addView(chip, cp);
         }
-        row("3D resolution",
-            "Draws the world at this height and stretches it to the screen; the interface stays sharp. Lower is lighter, good for weak phones. \"Game\" uses the game's own scale.",
-            chipRow, true);
+        wide("3D resolution", "Lower runs faster and cooler. Menus and text stay sharp. \"Game\" follows Hytale's own setting.", chips);
+        toggle("Battery mode", "Plays at about 45 FPS instead of 60, or 30 if the screen has no such mode. Saves battery and heat.",
+            GameSettings.batterySaver(activity), on -> GameSettings.setBatterySaver(activity, on));
+        toggle("Lighter textures", "Loads large textures at half size. Uses less memory and looks slightly softer up close.",
+            GameSettings.halfTextures(activity), on -> GameSettings.setHalfTextures(activity, on));
+    }
 
-        row("Battery mode",
-            "Plays at about 45 FPS (30 if the screen has no such mode) instead of 60: less heat and battery use.",
-            toggle(GameSettings.batterySaver(activity), on -> {
-                GameSettings.setBatterySaver(activity, on);
-                refreshRestart();
-            }), false);
+    private void secondScreen() {
+        toggle("Use the second screen", "Shows the map, inventory, and settings of your own worlds. After turning it on, open the world again.",
+            GameSettings.secondScreen(activity), on -> {
+                GameSettings.setSecondScreen(activity, on);
+                second.installPlugin();
+                second.update();
+                open(section); // the options below come and go with it
+                page.requestFocus();
+            });
+        if (!GameSettings.secondScreen(activity))
+            return;
+        toggle("Compass", "On: the compass is next to the map. Off: it stays on the main screen.",
+            GameSettings.secondCompass(activity), on -> {
+                GameSettings.setSecondCompass(activity, on);
+                second.update();
+            });
+        toggle("Map icons", "Your markers, the spawn point, and other places on the map.",
+            GameSettings.secondMarkers(activity), on -> {
+                GameSettings.setSecondMarkers(activity, on);
+                second.update();
+            });
+        toggle("Biome", "The name of the area you are in.",
+            GameSettings.secondBiome(activity), on -> {
+                GameSettings.setSecondBiome(activity, on);
+                second.update();
+            });
+        toggle("Coordinates", "Your X, Y, and Z position.",
+            GameSettings.secondCoordinates(activity), on -> {
+                GameSettings.setSecondCoordinates(activity, on);
+                second.update();
+            });
+    }
 
-        row("Lighter textures",
-            "Loads large textures at half size: less video memory, slightly less sharp up close.",
-            toggle(GameSettings.halfTextures(activity), on -> {
-                GameSettings.setHalfTextures(activity, on);
-                refreshRestart();
-            }), false);
-
-        row("Pre-generate new worlds",
-            "Before you play a new world, generates 1 km around you so exploring is lighter later. Takes a few minutes and can be skipped.",
-            toggle(GameSettings.pregenerate(activity), on -> GameSettings.setPregenerate(activity, on)), false);
-
-        row("Tap the screen (Bedrock style)",
-            "The crosshair stays in the center of the screen. Tap anywhere to use or place the item at the crosshair; hold to break or attack; drag to move the camera. The attack and break button is hidden, the block button stays. The stick is in the bottom left corner.",
-            toggle(GameSettings.touchAim(activity), on -> {
+    private void touch() {
+        toggle("Tap the screen to act", "Tap anywhere to use or place, hold to break or attack, drag to look around. The crosshair stays in the center and the attack button is hidden.",
+            GameSettings.touchAim(activity), on -> {
                 GameSettings.setTouchAim(activity, on);
                 pad.reloadSettings();
-            }), false);
-
+            });
         SeekBar size = new SeekBar(activity);
         size.setMax(100); // 60% to 160%
         size.setProgress(Math.round((GameSettings.controlSize(activity) - 0.6f) * 100));
@@ -126,62 +282,17 @@ final class GameSettingsPanel extends FrameLayout {
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) { }
         });
-        row("Control size", "Makes all on-screen buttons larger or smaller at once.", size, true);
-
-        edit = button("Control position and opacity…", true);
+        wide("Button size", "Makes all on-screen buttons larger or smaller.", size);
+        TextView edit = button("Move buttons and change opacity", true);
         edit.setOnClickListener(v -> {
             hide();
             pad.startEditor();
         });
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT);
-        ep.topMargin = dp(14);
-        card.addView(edit, ep);
-
-        restartNote = text("Resolution, battery mode and textures apply after restarting the game.", 13, ACCENT, false);
-        restartNote.setPadding(0, dp(14), 0, dp(6));
-        card.addView(restartNote);
-        restartButton = button("Restart the game now", true);
-        restartButton.setOnClickListener(v -> activity.restartGame());
-        card.addView(restartButton, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT));
-        paintChips();
-        refreshRestart();
-    }
-
-    void show() {
-        paintChips();
-        refreshRestart();
-        edit.setVisibility(pad.hasPhysicalGamepad() ? GONE : VISIBLE);
-        pad.panelOpened();
-        setVisibility(VISIBLE);
-    }
-
-    void hide() {
-        setVisibility(GONE);
-        pad.panelClosed();
-    }
-
-    boolean isOpen() {
-        return getVisibility() == VISIBLE;
+        page.addView(edit, below(0));
     }
 
     private void refreshRestart() {
-        boolean needed = GameSettings.restartNeeded(activity);
-        restartNote.setText(needed
-            ? "You changed something that applies after restarting the game."
-            : "Resolution, battery mode and textures apply after restarting the game.");
-        restartNote.setTextColor(needed ? ACCENT : HINT);
-        restartButton.setVisibility(needed ? VISIBLE : GONE);
-    }
-
-    private void paintChips() {
-        int selected = GameSettings.renderHeight(activity);
-        for (int i = 0; i < chips.length; i++) {
-            boolean on = GameSettings.RESOLUTIONS[i] == selected;
-            chips[i].setBackground(round(on ? ACCENT : CHIP, dp(8)));
-            chips[i].setTextColor(on ? 0xFF141409 : TEXT);
-        }
+        footer.setVisibility(GameSettings.restartNeeded(activity) ? VISIBLE : GONE);
     }
 
     // ---- small view helpers ---------------------------------------------------------------------
@@ -190,81 +301,103 @@ final class GameSettingsPanel extends FrameLayout {
         void changed(boolean on);
     }
 
-    // A button that reads "On" or "Off": the framework Switch is nearly invisible on the dark card.
-    private TextView toggle(boolean on, OnChange change) {
-        TextView t = text("", 15, TEXT, true);
-        t.setGravity(Gravity.CENTER);
-        t.setMinWidth(dp(120));
-        t.setPadding(dp(18), dp(10), dp(18), dp(10));
-        boolean[] state = { on };
+    /** A row with a switch. The whole row can be pressed. */
+    private void toggle(String label, String hint, boolean on, OnChange change) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(12), dp(16), dp(12));
+        row.setBackground(focusable(ROW));
+        row.setFocusable(true);
+        row.addView(words(label, hint), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView state = text("", 15, TEXT, bold);
+        state.setGravity(Gravity.CENTER);
+        state.setPadding(0, dp(7), 0, dp(7));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(68), ViewGroup.LayoutParams.WRAP_CONTENT);
+        sp.leftMargin = dp(16);
+        row.addView(state, sp);
+        boolean[] value = { on };
         Runnable paint = () -> {
-            t.setText(state[0] ? "On" : "Off");
-            t.setTextColor(state[0] ? 0xFF141409 : TEXT);
-            t.setBackground(round(state[0] ? ACCENT : CHIP, dp(10)));
+            state.setText(value[0] ? "On" : "Off");
+            state.setTextColor(value[0] ? ON_ACCENT : HINT);
+            state.setBackground(value[0] ? box(ACCENT, ACCENT, 0) : box(BG, EDGE, dp(1)));
+            row.setContentDescription(label + ", " + state.getText());
         };
         paint.run();
-        t.setOnClickListener(v -> {
-            state[0] = !state[0];
+        row.setOnClickListener(v -> {
+            value[0] = !value[0];
             paint.run();
-            change.changed(state[0]);
+            change.changed(value[0]);
+            refreshRestart();
         });
-        return t;
+        page.addView(row, below(0));
     }
 
-    /** A label and hint with the control below (wide controls) or beside (switches). */
-    private void row(String label, String hint, View control, boolean below) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(below ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        row.setGravity(below ? Gravity.START : Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(14), 0, dp(14));
-        LinearLayout words = new LinearLayout(activity);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(text(label, 16, TEXT, true));
-        TextView h = text(hint, 12, HINT, false);
-        h.setPadding(0, dp(2), 0, below ? dp(8) : 0);
-        words.addView(h);
-        if (below) {
-            row.addView(words);
-            row.addView(control, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        } else {
-            row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-            cp.leftMargin = dp(16);
-            row.addView(control, cp);
-        }
-        View line = new View(activity);
-        line.setBackgroundColor(LINE);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
-        lp.topMargin = dp(8);
-        card.addView(line, lp);
-        card.addView(row);
+    /** A row with its control below the text. */
+    private void wide(String label, String hint, View control) {
+        LinearLayout row = column();
+        row.setPadding(dp(16), dp(12), dp(16), dp(14));
+        row.setBackground(box(ROW, EDGE, dp(1)));
+        row.addView(words(label, hint));
+        row.addView(new View(activity), new LinearLayout.LayoutParams(0, dp(10)));
+        row.addView(control, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT));
+        page.addView(row, below(0));
     }
 
-    private TextView text(String s, int sp, int color, boolean bold) {
+    private LinearLayout words(String label, String hint) {
+        LinearLayout words = column();
+        words.addView(text(label, 17, TEXT, bold));
+        words.addView(text(hint, 13, HINT, regular));
+        return words;
+    }
+
+    private LinearLayout column() {
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        return column;
+    }
+
+    private LinearLayout.LayoutParams below(int top) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(top);
+        lp.bottomMargin = dp(8);
+        return lp;
+    }
+
+    private TextView text(String s, int sp, int color, Typeface font) {
         TextView t = new TextView(activity);
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(color);
-        if (bold)
-            t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(font);
         return t;
     }
 
-    private Button button(String s, boolean accent) {
-        Button b = new Button(activity);
-        b.setText(s);
-        b.setAllCaps(false);
-        b.setTextColor(accent ? 0xFF141409 : TEXT);
-        b.setBackground(round(accent ? ACCENT : CHIP, dp(10)));
+    private TextView button(String s, boolean accent) {
+        TextView b = text(s, 15, accent ? ON_ACCENT : TEXT, bold);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(18), dp(10), dp(18), dp(10));
+        b.setBackground(focusable(accent ? ACCENT : ROW));
+        b.setFocusable(true);
         return b;
     }
 
-    private static GradientDrawable round(int color, int radius) {
+    /** The selected item, for a gamepad, has a bright edge. */
+    private Drawable focusable(int color) {
+        StateListDrawable states = new StateListDrawable();
+        int lit = color == ACCENT ? ACCENT : ROW_FOCUS;
+        states.addState(new int[] { android.R.attr.state_focused }, box(lit, color == ACCENT ? TEXT : ACCENT, dp(2)));
+        states.addState(new int[] { android.R.attr.state_pressed }, box(lit, EDGE, dp(1)));
+        states.addState(new int[0], box(color, color == RAIL ? RAIL : EDGE, dp(1)));
+        return states;
+    }
+
+    private GradientDrawable box(int color, int edge, int width) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
-        d.setCornerRadius(radius);
+        d.setStroke(width, edge);
+        d.setCornerRadius(dp(4));
         return d;
     }
 

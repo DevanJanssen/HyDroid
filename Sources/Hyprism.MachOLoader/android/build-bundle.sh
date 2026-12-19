@@ -7,9 +7,10 @@
 #   lib/arm64-v8a/*.so        the Mach-O loader, SDL3, MobileGlues, OpenAL and pwrapply (the game
 #                             patcher the launcher runs instead of butler)
 #   assets/java               the world server launcher
+#   assets/map.jar            the server plugin behind the second screen's map
 #   assets/icons/             the on-screen gamepad icons
 #   assets/runtime.zip        the world server's Java runtime and native libraries
-# Needs build.sh, server/fetch-jdk.sh and server/build-natives.sh to have run, and Go for pwrapply.
+# Needs build.sh, server/fetch-jdk.sh, server/build-natives.sh and server/build-map.sh to have run, and Go for pwrapply.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$here/.."

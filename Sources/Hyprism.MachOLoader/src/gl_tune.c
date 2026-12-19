@@ -5,9 +5,10 @@
 //
 //  - Shadow maps at a fraction of their size: a square depth texture of 1024 or more texels is the
 //    sun's shadow map (the screen's depth buffer has the screen's aspect). It is allocated at
-//    1/HYPRISM_SHADOW_DIV of its size (default 2; 1 turns it off), and while a framebuffer with such
-//    an attachment is bound, glViewport and glScissor are scaled to match. Shaders sample it with
-//    normalized coordinates, so they need no change.
+//    1/HYPRISM_SHADOW_DIV of its size (default 1, which leaves it alone), and while a framebuffer
+//    with such an attachment is bound, glViewport and glScissor are scaled to match. Shaders sample
+//    it with normalized coordinates, but the game's depth bias and its snapping of the map to whole
+//    texels assume the full size, so smaller maps detach shadows from objects and make edges crawl.
 //  - Large textures at half size (HYPRISM_TEXTURE_HALF=1, off by default): an RGBA8 texture of 2048
 //    texels or more on a side is uploaded at half size. Level n of the game's mip chain becomes
 //    level n-1, sub-image updates of level 0 are halved too, and max/base levels move with them.
@@ -40,7 +41,7 @@ static void read_settings(void)
     if (g_shadow_div >= 0)
         return;
     const char *s = getenv("HYPRISM_SHADOW_DIV");
-    g_shadow_div = s ? atoi(s) : 2;
+    g_shadow_div = s ? atoi(s) : 1;
     if (g_shadow_div < 1 || g_shadow_div > 8)
         g_shadow_div = 1;
     s = getenv("HYPRISM_TEXTURE_HALF");

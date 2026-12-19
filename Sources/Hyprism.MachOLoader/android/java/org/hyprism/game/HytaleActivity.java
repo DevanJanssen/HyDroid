@@ -4,6 +4,7 @@
 package org.hyprism.game;
 
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.util.Log;
@@ -30,7 +31,10 @@ public class HytaleActivity extends SDLActivity {
     /** The launcher instance to run; libmain.so reads it as HYPRISM_GAME_DIR (default: the files folder). */
     static final String GAME_DIR_EXTRA = "org.hyprism.game.GAME_DIR";
     private boolean batterySaver;
+    private GamepadOverlay gamepad;
     private GameSettingsPanel settingsPanel;
+    private SecondScreen secondScreen;
+    private File gameFolder;
     private static volatile boolean running;
 
     /** Whether the game is open, so the world must not be pre-generated now. */
@@ -56,6 +60,8 @@ public class HytaleActivity extends SDLActivity {
         setEnv("HYPRISM_SWAP_INTERVAL", null);
         super.onCreate(savedInstanceState);
         running = true;
+        if (mSurface != null)
+            mSurface.setDefaultFocusHighlightEnabled(false); // no border around the game after a D-pad press
         clearLeftoverPregeneration();
         // Draw under the camera cutout instead of leaving a black bar.
         getWindow().getAttributes().layoutInDisplayCutoutMode =
@@ -66,16 +72,62 @@ public class HytaleActivity extends SDLActivity {
 
         // On-screen gamepad over the game; the saved on/off state is restored
         // once the client has had time to initialise SDL.
-        GamepadOverlay gamepad = new GamepadOverlay(this);
+        gamepad = new GamepadOverlay(this);
         addContentView(gamepad, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         gamepad.postDelayed(gamepad::restore, 15000);
 
+        gameFolder = gameDir != null ? new File(gameDir) : getExternalFilesDir(null);
+        secondScreen = new SecondScreen(this, gameFolder);
+
         // The settings panel sits above the controls; the gear in their top bar opens it.
-        settingsPanel = new GameSettingsPanel(this, gamepad);
+        settingsPanel = new GameSettingsPanel(this, gamepad, secondScreen);
         addContentView(settingsPanel, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         gamepad.setOnOpenSettings(settingsPanel::show);
+    }
+
+    /** A file or folder of the installed game's data, such as its interface images. */
+    File gameData(String path) {
+        File resources = new File(gameFolder, "Client/Hytale.app/Contents/Resources/Data/" + path);
+        return resources.exists() ? resources : new File(gameFolder, "Client/Hytale.app/Contents/MacOS/Data/" + path);
+    }
+
+    /** The game's interface font (Nunito Sans) in this weight, read from the installed game. */
+    Typeface gameFont(String weight) {
+        File file = gameData("Shared/UI/Fonts/NunitoSans-" + weight + ".ttf");
+        if (file.isFile())
+            return Typeface.createFromFile(file);
+        return weight.equals("Regular") ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD;
+    }
+
+    /** A short press of a key in the game. */
+    void tapKey(int keycode) {
+        gamepad.tapKey(keycode);
+    }
+
+    void openSettings() {
+        settingsPanel.show();
+    }
+
+    /** Gives the buttons back to the game after the settings panel. */
+    static void focusGame() {
+        if (mSurface != null)
+            mSurface.requestFocus();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (secondScreen != null)
+            secondScreen.start();
+    }
+
+    @Override
+    protected void onStop() {
+        if (secondScreen != null)
+            secondScreen.stop();
+        super.onStop();
     }
 
     /**

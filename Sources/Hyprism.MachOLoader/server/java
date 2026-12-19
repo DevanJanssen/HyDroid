@@ -35,6 +35,9 @@
 #   - HYPRISM_SERVER_OPTS adds JVM options (they win over the ones above).
 #   - The game's Server/HytaleServer.jar is run from the copy the app adapted for Android
 #     (files/server/HytaleServer.jar, see ServerSetup.java), so the original stays as installed.
+#   - With files/server/map.jar present (SecondScreen.java), the server also runs the plugin that sends
+#     the map to the second screen. It goes on the class path behind the server, where Hytale looks
+#     for built-in plugins; mods would have to be turned on in every world.
 umask 077
 # This script is <app data>/files/java.
 case "$0" in
@@ -129,6 +132,27 @@ if [ "${HYPRISM_SERVER_AOT:-1}" != 0 ] && [ -n "$jar" ] && [ -f "$jar" ] && mkdi
     fi
 fi
 opts="$opts ${HYPRISM_SERVER_OPTS:-}"
+
+map=$H/files/server/map.jar
+if [ -n "$jar" ] && [ -f "$map" ]; then
+    # --add-opens comes from the jar's manifest, which only -jar reads. Its Enable-Native-Access is
+    # left out: Java 25 only warns without it, and the option would switch parts of the AOT cache off.
+    opts="$opts -Dhydroid.map=$H/files/map.sock --add-opens=java.base/java.util=ALL-UNNAMED"
+    n=$#
+    while [ "$n" -gt 0 ]; do
+        a=$1
+        shift
+        n=$((n - 1))
+        if [ "$a" = -jar ] && [ -n "$jar" ]; then
+            shift
+            n=$((n - 1))
+            set -- "$@" -cp "$jar:$map" com.hypixel.hytale.Main
+            jar=
+        else
+            set -- "$@" "$a"
+        fi
+    done
+fi
 
 # Keep the server off the fastest cores and below the game's priority.
 run=

@@ -51,6 +51,9 @@ int main()
     struct apple_string f = to_string_float(1.5f);
     std::string *fv = reinterpret_cast<std::string *>(&f);
     if (*fv != std::to_string(1.5f)) failures++;
+    unsigned short shorts[] = { 65535, 3, 32768, 0, 3 };
+    sort_ushorts(shorts, shorts + 4, nullptr); // the fifth is past the end and must stay
+    if (shorts[0] != 0 || shorts[1] != 3 || shorts[2] != 32768 || shorts[3] != 65535 || shorts[4] != 3) failures++;
     printf(failures ? "%d failures\n" : "all std::string checks passed against Apple libc++\n", failures);
     return failures != 0;
 }
