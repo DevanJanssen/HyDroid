@@ -22,7 +22,6 @@ A Mach-O loader translates only the operating system, and a bundled Java 25 runs
 
 <a href="#%EF%B8%8F-how-it-works"><img src="https://img.shields.io/badge/how%20it-works-1e1a26?style=for-the-badge&labelColor=3a3540" alt="How it works"></a>
 <a href="Docs/content/en/development/android.mdx"><img src="https://img.shields.io/badge/build-from%20source-1e1a26?style=for-the-badge&labelColor=3a3540" alt="Build from source"></a>
-<a href="https://www.youtube.com/@belmante"><img src="https://img.shields.io/badge/youtube-Projeto%20Belmante-FF8A1F?style=for-the-badge&logo=youtube&logoColor=white&labelColor=3a3540" alt="Projeto Belmante on YouTube"></a>
 
 <img src="docs/media/evolution/14-lighting-fixed.jpg" width="820" alt="A Hytale forest on a Galaxy S23 with sunlight, sky ambient light and tree shadows">
 
