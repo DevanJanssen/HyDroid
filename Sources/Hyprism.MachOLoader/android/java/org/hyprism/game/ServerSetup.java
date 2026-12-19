@@ -184,22 +184,20 @@ final class ServerSetup {
 
     private static final String ZSTD_CLASS = "com/hypixel/hytale/protocol/io/ZstdNative.class";
     private static final String QUICHE_CLASS = "com/hypixel/hytale/lib/quiche/QuicheNative.class";
-    private static final String SERVER_CLASS = "com/hypixel/hytale/server/core/HytaleServer.class";
+    // Netty's Quic, whichever package its version puts it in.
+    private static final String QUIC_CLASS_SUFFIX = "/codec/quic/Quic.class";
     // Every ECS system keeps a HistoricMetric sampled every 33 333 333 ns (30 a second) over windows of
     // 1 s, 1 min and 5 min: 9 000 samples in two long[] each, ~34 MB of heap, read only by /world perf.
     // One sample a second keeps the same windows with 300 samples.
     private static final String STORE_CLASS = "com/hypixel/hytale/component/Store.class";
-    // putstatic #74 (instance); invokestatic #78 (Quic.ensureAvailability); bipush 25
-    private static final byte[] QUIC_CHECK = hex("b3004ab8004e1019");
-    private static final byte[] QUIC_CHECK_NOP = hex("b3004a0000001019");
 
     /**
      * Copies HytaleServer.jar with the changes that let it run on Android arm64, the same ones as
      * server/patch-server-jar.py: ZstdNative and QuicheNative accept Linux only on amd64 and then
      * extract native/linux-x64/*.so from the jar, so their "amd64" constant becomes "aarch64" and
-     * those two entries become Android arm64 builds; HytaleServer's constructor calls Netty's
+     * those two entries become Android arm64 builds; the server calls Netty's
      * Quic.ensureAvailability(), whose native library exists only for glibc and is not used with the
-     * QUICHE transport, so the call becomes NOPs; and the per-system metrics sample once a second.
+     * QUICHE transport, so that method returns at once; and the per-system metrics sample once a second.
      * A jar already patched this way (an install made before this app did it) is copied as it is.
      */
     static void patchJar(File in, File out, byte[] zstd, byte[] quiche) throws IOException {
@@ -218,12 +216,8 @@ final class ServerSetup {
                 byte[] data = null;
                 if (name.equals(ZSTD_CLASS) || name.equals(QUICHE_CLASS)) {
                     data = rewriteUtf8(read(zip, entry), "amd64", "aarch64");
-                } else if (name.equals(SERVER_CLASS)) {
-                    data = read(zip, entry);
-                    if (count(data, QUIC_CHECK) == 1)
-                        data = replace(data, QUIC_CHECK, QUIC_CHECK_NOP);
-                    else if (count(data, QUIC_CHECK_NOP) != 1)
-                        throw new IOException("Quic.ensureAvailability call not found in this server version");
+                } else if (name.endsWith(QUIC_CLASS_SUFFIX)) {
+                    data = emptyVoidMethod(read(zip, entry), "ensureAvailability");
                 } else if (name.equals(STORE_CLASS)) {
                     data = rewriteLong(read(zip, entry), 33333333L, 1000000000L);
                 } else if (natives.containsKey(name)) {
@@ -244,7 +238,7 @@ final class ServerSetup {
                 zout.closeEntry();
             }
         }
-        Set<String> missing = new HashSet<>(Arrays.asList(ZSTD_CLASS, QUICHE_CLASS, SERVER_CLASS, STORE_CLASS));
+        Set<String> missing = new HashSet<>(Arrays.asList(ZSTD_CLASS, QUICHE_CLASS, STORE_CLASS));
         missing.addAll(natives.keySet());
         missing.removeAll(done);
         if (!missing.isEmpty()) {
@@ -336,36 +330,50 @@ final class ServerSetup {
         throw new IOException("long constant " + old + " found " + hits + " times");
     }
 
-    private static int count(byte[] data, byte[] pattern) {
-        int n = 0;
-        for (int i = indexOf(data, pattern, 0); i >= 0; i = indexOf(data, pattern, i + 1))
-            n++;
-        return n;
+    private static int u32(byte[] d, int pos) {
+        return ByteBuffer.wrap(d, pos, 4).getInt();
     }
 
-    private static int indexOf(byte[] data, byte[] pattern, int from) {
-        outer:
-        for (int i = from; i <= data.length - pattern.length; i++) {
-            for (int j = 0; j < pattern.length; j++)
-                if (data[i + j] != pattern[j])
-                    continue outer;
-            return i;
+    /**
+     * Makes the method "void name()" return at once. Its code keeps its length (NOPs, then return), so
+     * the stack map frames and line numbers stay valid.
+     */
+    static byte[] emptyVoidMethod(byte[] d, String name) throws IOException {
+        int count = u16(d, 8);
+        String[] utf8 = new String[count];
+        int pos = 10;
+        for (int index = 1; index < count; ) {
+            int tag = d[pos] & 0xff;
+            int size = constantSize(d, pos);
+            if (tag == 1)
+                utf8[index] = new String(d, pos + 3, size - 3, StandardCharsets.UTF_8);
+            pos += size;
+            index += (tag == 5 || tag == 6) ? 2 : 1;
         }
-        return -1;
-    }
-
-    private static byte[] replace(byte[] data, byte[] pattern, byte[] with) {
-        byte[] out = data.clone();
-        int i = indexOf(data, pattern, 0);
-        System.arraycopy(with, 0, out, i, with.length);
-        return out;
-    }
-
-    private static byte[] hex(String s) {
-        byte[] b = new byte[s.length() / 2];
-        for (int i = 0; i < b.length; i++)
-            b[i] = (byte) Integer.parseInt(s.substring(2 * i, 2 * i + 2), 16);
-        return b;
+        pos += 6; // access flags, this class, super class
+        pos += 2 + 2 * u16(d, pos); // interfaces
+        for (int table = 0; table < 2; table++) { // fields, then methods
+            int members = u16(d, pos);
+            pos += 2;
+            for (; members > 0; members--) {
+                boolean wanted = table == 1 && name.equals(utf8[u16(d, pos + 2)]) && "()V".equals(utf8[u16(d, pos + 4)]);
+                int attributes = u16(d, pos + 6);
+                pos += 8;
+                for (; attributes > 0; attributes--) {
+                    if (wanted && "Code".equals(utf8[u16(d, pos)])) {
+                        // name u2, length u4, max_stack u2, max_locals u2, code_length u4, code
+                        int start = pos + 14;
+                        int end = start + u32(d, pos + 10);
+                        byte[] out = d.clone();
+                        Arrays.fill(out, start, end - 1, (byte) 0x00);
+                        out[end - 1] = (byte) 0xb1;
+                        return out;
+                    }
+                    pos += 6 + u32(d, pos + 2);
+                }
+            }
+        }
+        throw new IOException("method " + name + " not found in this server version");
     }
 
     // ---- env.txt and args.txt -----------------------------------------------------------------

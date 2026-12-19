@@ -1,0 +1,107 @@
+# Copyright (C) 2026 Hyprism Launcher
+# SPDX-License-Identifier: GPL-3.0-only
+
+name: Release Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, such as 1.0.1'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency: android-release
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check version and signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          [[ "$VERSION" =~ ^([0-9]+)\.([0-9]{1,2})\.([0-9]{1,2})$ ]] || { echo "::error::Version must look like 1.0.1"; exit 1; }
+          echo "VERSION_CODE=$((10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]}))" >> "$GITHUB_ENV"
+          if gh release view "v$VERSION" > /dev/null 2>&1; then echo "::error::v$VERSION already exists"; exit 1; fi
+          [ -n "$KEYSTORE" ] || { echo "::error::The ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Set up Java 25 and 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: Sources/Hyprism.MachOLoader/pwrapply/go.mod
+          cache-dependency-path: Sources/Hyprism.MachOLoader/pwrapply/go.sum
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libarchive-tools
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+          dotnet workload install android
+
+      - name: Build the game host and server runtime
+        working-directory: Sources/Hyprism.MachOLoader
+        run: |
+          ./deps.sh
+          ./build.sh
+          server/build-natives.sh
+          server/fetch-jdk.sh "$JAVA_HOME_25_X64"
+
+      - name: Assemble the game bundle
+        working-directory: Sources/Hyprism.MachOLoader
+        run: |
+          # build-apk.sh also signs a standalone test APK, which is not released.
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug" \
+            -keyalg RSA -validity 10000
+          android/build-bundle.sh
+
+      - name: Build the APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          dotnet publish Sources/Hyprism.Android/Hyprism.Android.csproj -c Release \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" \
+            -p:JavaSdkDirectory="$JAVA_HOME_21_X64" \
+            -p:ApplicationDisplayVersion="$VERSION" \
+            -p:ApplicationVersion="$VERSION_CODE" \
+            -p:AndroidSigningKeyStore="$RUNNER_TEMP/release.keystore" \
+            -p:AndroidSigningKeyAlias=hydroid \
+            -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD \
+            -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD
+          mkdir dist
+          cp Sources/Hyprism.Android/bin/Release/net10.0-android/publish/org.hyprism.game-Signed.apk "dist/HyDroid-$VERSION.apk"
+          tools="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -1)"
+          "$tools/apksigner" verify --print-certs "dist/HyDroid-$VERSION.apk"
+          "$tools/aapt2" dump badging "dist/HyDroid-$VERSION.apk" | grep '^package:'
+          cd dist && sha256sum "HyDroid-$VERSION.apk" | tee "HyDroid-$VERSION.apk.sha256"
+
+      - name: Publish the release
+        run: |
+          gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "HyDroid $VERSION" --generate-notes

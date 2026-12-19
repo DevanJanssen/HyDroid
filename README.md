@@ -120,7 +120,7 @@ Keep the phone on Wi-Fi and charging for the first download. Updating from the o
 
 ## ⚙️ How it works
 
-```
+```text
 One app, org.hyprism.game
 Launcher process (Avalonia, .NET 10)          Game process (:game, no .NET)
  ├─ signs in with the Hytale account           ├─ SetupActivity: Java runtime, server jar

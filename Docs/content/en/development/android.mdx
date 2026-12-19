@@ -44,6 +44,23 @@ adb install -r out/hyprism-game.apk
 
 `build.sh` produces `out/hyprism-macho`, a command line loader for `adb shell` tests, and `out/libmain.so` for the APK. `build-apk.sh` packages SDL's Java sources with a 64 MiB `SDLThread` stack, the host's `HytaleActivity` and `TlsBridge`, `libSDL3.so`, `libmain.so`, `libmobileglues.so`, and `libopenal.so` without Gradle.
 
+## Release {/* #release */}
+
+The [Android release workflow](../../../../.github/workflows/android-release.yml) builds the launcher and game host as one APK, signs it, and publishes it with its SHA-256 file as a GitHub release. It needs two repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | A keystore with the key alias `hydroid`, encoded as Base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | The password of the keystore and its key |
+
+Start the workflow with a version higher than the last release:
+
+```bash
+gh workflow run android-release.yml -f version=1.0.1
+```
+
+Keep a backup of the keystore. Android installs an update only when it has the same signature as the installed app. To change to an APK with another signature, uninstall the app first, which also deletes the game files and worlds.
+
 ## Game files {/* #game-files */}
 
 Copy a macOS Hytale installation (release build 34 was tested) into the host's files directory and move `Data` next to the executable:

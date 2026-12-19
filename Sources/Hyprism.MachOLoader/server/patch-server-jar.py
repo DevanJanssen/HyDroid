@@ -7,9 +7,9 @@ ZstdNative and QuicheNative accept Linux only on amd64 and then extract
 native/linux-x64/*.so from the jar. This rewrites their "amd64" constant to
 "aarch64" and replaces those two entries with Android arm64 builds.
 RocksDbNative needs no patch: it honours -Drocksdb.lib.path.
-HytaleServer's constructor calls Netty's Quic.ensureAvailability(), whose
-native library exists only for glibc; with the QUICHE transport Netty QUIC is
-not used, so that call becomes three NOPs.
+The server calls Netty's Quic.ensureAvailability(), whose native library exists
+only for glibc; with the QUICHE transport Netty QUIC is not used, so that method
+returns at once.
 
     patch-server-jar.py <in.jar> <out.jar> <libzstd.so> <libquiche.so>
 """
@@ -76,10 +76,48 @@ def rewrite_long(data: bytes, old: int, new: int) -> bytes:
 # One sample a second keeps the same windows with 300 samples.
 STORE_CLASS = "com/hypixel/hytale/component/Store.class"
 
-# putstatic #74 (instance); invokestatic #78 (Quic.ensureAvailability); bipush 25
-QUIC_CHECK = bytes.fromhex("b3004a" "b8004e" "1019")
-QUIC_CHECK_NOP = bytes.fromhex("b3004a" "000000" "1019")
-SERVER_CLASS = "com/hypixel/hytale/server/core/HytaleServer.class"
+# Netty's Quic, whichever package its version puts it in.
+QUIC_CLASS_SUFFIX = "/codec/quic/Quic.class"
+
+
+def empty_void_method(data: bytes, name: str) -> bytes:
+    """Makes the method `void name()` return at once. Its code keeps its length
+    (NOPs, then return), so stack map frames and line numbers stay valid."""
+    def u16(at: int) -> int:
+        return struct.unpack(">H", data[at:at + 2])[0]
+
+    def u32(at: int) -> int:
+        return struct.unpack(">I", data[at:at + 4])[0]
+
+    sizes = {3: 4, 4: 4, 5: 8, 6: 8, 7: 2, 8: 2, 9: 4, 10: 4, 11: 4, 12: 4,
+             15: 3, 16: 2, 17: 4, 18: 4, 19: 2, 20: 2}
+    utf8, pos, index = {}, 10, 1
+    while index < u16(8):
+        tag = data[pos]
+        if tag == 1:
+            length = u16(pos + 1)
+            utf8[index] = data[pos + 3:pos + 3 + length]
+            pos += 3 + length
+        else:
+            pos += 1 + sizes[tag]
+        index += 2 if tag in (5, 6) else 1
+    pos += 6  # access flags, this class, super class
+    pos += 2 + 2 * u16(pos)  # interfaces
+    for table in ("fields", "methods"):
+        members = u16(pos)
+        pos += 2
+        for _ in range(members):
+            wanted = (table == "methods" and utf8[u16(pos + 2)] == name.encode()
+                      and utf8[u16(pos + 4)] == b"()V")
+            attributes = u16(pos + 6)
+            pos += 8
+            for _ in range(attributes):
+                if wanted and utf8[u16(pos)] == b"Code":
+                    # name u2, length u4, max_stack u2, max_locals u2, code_length u4, code
+                    start, length = pos + 14, u32(pos + 10)
+                    return data[:start] + bytes(length - 1) + b"\xb1" + data[start + length:]
+                pos += 6 + u32(pos + 2)
+    raise SystemExit(f"method {name} not found")
 
 
 def main() -> None:
@@ -95,11 +133,8 @@ def main() -> None:
             if item.filename in PATCHED_CLASSES:
                 data = rewrite_utf8(data, "amd64", "aarch64")
                 done.add(item.filename)
-            elif item.filename == SERVER_CLASS:
-                if data.count(QUIC_CHECK) != 1:
-                    raise SystemExit("Quic.ensureAvailability call not found once")
-                data = data.replace(QUIC_CHECK, QUIC_CHECK_NOP)
-                done.add(item.filename)
+            elif item.filename.endswith(QUIC_CLASS_SUFFIX):
+                data = empty_void_method(data, "ensureAvailability")
             elif item.filename == STORE_CLASS:
                 data = rewrite_long(data, 33333333, 1000000000)
                 done.add(item.filename)
@@ -107,7 +142,7 @@ def main() -> None:
                 data = replacements[item.filename]
                 done.add(item.filename)
             zout.writestr(item, data)
-    missing = (PATCHED_CLASSES | set(replacements) | {SERVER_CLASS, STORE_CLASS}) - done
+    missing = (PATCHED_CLASSES | set(replacements) | {STORE_CLASS}) - done
     if missing:
         raise SystemExit(f"entries not found: {sorted(missing)}")
     print(f"wrote {dst}")
