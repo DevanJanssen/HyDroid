@@ -3,12 +3,33 @@ Copyright (C) 2026 Hyprism Launcher
 SPDX-License-Identifier: GPL-3.0-only
 -->
 
-Touch control icons for GamepadOverlay.
+Touch control icons for GamepadOverlay: white PNGs rendered from [Lucide](https://lucide.dev) with a 2.3
+stroke and tinted at draw time. Lucide is under the ISC License, and the icons it took from Feather are
+under the MIT License.
 
-hud_*.png (13 files): the glyphs of the touch controls, cut out of the reference screenshots the
-layout copies (top bar, sprint, shield, jump, crouch, sword, backpack) and saved as 192 px RGBA with
-the original colours. Confirm the licence of that artwork before publishing a build that includes them.
+| Files | Lucide version | Size |
+| --- | --- | --- |
+| `hud_*` | 1.94.0 | 192 px |
+| `x`, `ab1`, `ab2`, `lb`, `rb`, `down` | 0.460.0 | 96 px |
 
-x, ab1, ab2, lb, rb, down: white 96x96 PNGs rendered from Lucide 0.460.0 (https://lucide.dev, ISC License,
-Copyright (c) Lucide Contributors) with a 2.3 stroke, tinted at draw time. x Hand (interact) ·
-ab1 Zap (ability 1) · ab2 Sparkles (ability 2) · lb StepBack · rb StepForward · down PackageMinus (drop item).
+| File | Lucide icon |
+| --- | --- |
+| `hud_exit` | log-out |
+| `hud_chat` | message-square |
+| `hud_settings` | settings |
+| `hud_list` | list |
+| `hud_clock` | clock |
+| `hud_eye` | eye |
+| `hud_addplayer` | user-plus |
+| `hud_sprint` | footprints |
+| `hud_shield` | shield |
+| `hud_jump` | chevrons-up |
+| `hud_crouch` | chevrons-down |
+| `hud_sword` | sword |
+| `hud_backpack` | backpack |
+| `x` | hand |
+| `ab1` | zap |
+| `ab2` | sparkles |
+| `lb` | step-back |
+| `rb` | step-forward |
+| `down` | package-minus |

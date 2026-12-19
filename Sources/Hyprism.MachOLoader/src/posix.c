@@ -6,6 +6,7 @@
 // small Mach surface used by the .NET runtime.
 
 #define _GNU_SOURCE
+#include <asm/hwcap.h>
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
@@ -18,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/auxv.h>
 #include <sys/file.h>
 #include <sys/ioctl.h>
 #include <sys/uio.h>
@@ -768,6 +770,38 @@ static int sysctl_string(void *old, size_t *oldlen, const char *s)
     return write_sysctl_value(old, oldlen, s, strlen(s) + 1);
 }
 
+// hw.optional.*: what this CPU reports through Linux, because code picked for a feature the CPU lacks
+// dies with SIGILL. An unknown FEAT_ name is absent; the rest (arm64, floatingpoint, neon) is ARMv8.0.
+static int cpu_has(const char *name)
+{
+    static const struct { const char *name; unsigned long cap, cap2; } features[] = {
+        { "arm.FEAT_AES", HWCAP_AES, 0 },         { "arm.FEAT_PMULL", HWCAP_PMULL, 0 },
+        { "arm.FEAT_SHA1", HWCAP_SHA1, 0 },       { "arm.FEAT_SHA256", HWCAP_SHA2, 0 },
+        { "arm.FEAT_CRC32", HWCAP_CRC32, 0 },     { "armv8_crc32", HWCAP_CRC32, 0 },
+        { "arm.FEAT_LSE", HWCAP_ATOMICS, 0 },     { "armv8_1_atomics", HWCAP_ATOMICS, 0 },
+        { "arm.FEAT_LSE2", HWCAP_USCAT, 0 },      { "arm.FEAT_RDM", HWCAP_ASIMDRDM, 0 },
+        { "arm.FEAT_FP16", HWCAP_FPHP | HWCAP_ASIMDHP, 0 },
+        { "neon_fp16", HWCAP_FPHP | HWCAP_ASIMDHP, 0 },
+        { "arm.FEAT_FHM", HWCAP_ASIMDFHM, 0 },    { "armv8_2_fhm", HWCAP_ASIMDFHM, 0 },
+        { "arm.FEAT_SHA512", HWCAP_SHA512, 0 },   { "armv8_2_sha512", HWCAP_SHA512, 0 },
+        { "arm.FEAT_SHA3", HWCAP_SHA3, 0 },       { "armv8_2_sha3", HWCAP_SHA3, 0 },
+        { "arm.FEAT_FCMA", HWCAP_FCMA, 0 },       { "armv8_3_compnum", HWCAP_FCMA, 0 },
+        { "arm.FEAT_DotProd", HWCAP_ASIMDDP, 0 }, { "arm.FEAT_JSCVT", HWCAP_JSCVT, 0 },
+        { "arm.FEAT_LRCPC", HWCAP_LRCPC, 0 },     { "arm.FEAT_LRCPC2", HWCAP_ILRCPC, 0 },
+        { "arm.FEAT_FlagM", HWCAP_FLAGM, 0 },     { "arm.FEAT_FlagM2", 0, HWCAP2_FLAGM2 },
+        { "arm.FEAT_DPB", HWCAP_DCPOP, 0 },       { "arm.FEAT_DPB2", 0, HWCAP2_DCPODP },
+        { "arm.FEAT_DIT", HWCAP_DIT, 0 },         { "arm.FEAT_SB", HWCAP_SB, 0 },
+        { "arm.FEAT_SSBS", HWCAP_SSBS, 0 },       { "arm.FEAT_PAuth", HWCAP_PACA | HWCAP_PACG, 0 },
+        { "arm.FEAT_BTI", 0, HWCAP2_BTI },        { "arm.FEAT_FRINTTS", 0, HWCAP2_FRINT },
+        { "arm.FEAT_BF16", 0, HWCAP2_BF16 },      { "arm.FEAT_I8MM", 0, HWCAP2_I8MM },
+    };
+    unsigned long cap = getauxval(AT_HWCAP), cap2 = getauxval(AT_HWCAP2);
+    for (size_t i = 0; i < sizeof features / sizeof features[0]; i++)
+        if (!strcmp(name, features[i].name))
+            return (cap & features[i].cap) == features[i].cap && (cap2 & features[i].cap2) == features[i].cap2;
+    return strncmp(name, "arm.FEAT_", 9) != 0;
+}
+
 static int apple_sysctlbyname(const char *name, void *old, size_t *oldlen, const void *new_value, size_t newlen)
 {
     (void)new_value; (void)newlen;
@@ -818,7 +852,7 @@ static int apple_sysctlbyname(const char *name, void *old, size_t *oldlen, const
     if (!strcmp(name, "sysctl.proc_translated"))
         return sysctl_int(old, oldlen, 0);
     if (!strncmp(name, "hw.optional.", 12))
-        return sysctl_int(old, oldlen, 1);
+        return sysctl_int(old, oldlen, cpu_has(name + 12));
     if (!strcmp(name, "kern.boottime")) {
         struct { int64_t sec; int32_t usec; int32_t pad; } tv = { time(NULL) - si.uptime, 0, 0 };
         return write_sysctl_value(old, oldlen, &tv, sizeof tv);

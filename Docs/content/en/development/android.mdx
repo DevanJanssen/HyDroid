@@ -110,6 +110,8 @@ NativeAOT reads `DOTNET_` values as hexadecimal without a `0x` prefix and silent
 | Client log file | `adb shell run-as org.hyprism.game cat <files>/UserData/Logs/<date>_client.log` |
 | MobileGlues | `adb shell run-as org.hyprism.game cat <files>/MG/latest.log` |
 
+The `run-as` commands need a debuggable app. The [game host APK](#game-host-apk) is debuggable; the launcher APK and the released APK are not, so that a computer connected with `adb` cannot read the account session.
+
 The loader logs the following diagnostics:
 
 - `UNIMPLEMENTED <symbol>` for an import without a shim.

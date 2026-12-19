@@ -300,7 +300,7 @@ public class PregenerateActivity extends Activity {
     private void showProgress() {
         if (total > 0) {
             bar.setProgress((int) (1000L * done / total));
-            detail.setText(done + " de " + total + " chunks");
+            detail.setText(done + " of " + total + " chunks");
         }
     }
 

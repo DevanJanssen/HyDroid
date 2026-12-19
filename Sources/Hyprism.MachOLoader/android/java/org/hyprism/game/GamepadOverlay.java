@@ -66,7 +66,7 @@ public class GamepadOverlay extends View {
     static final class Control {
         final String label, icon;
         final int edge, shape, button, axis;
-        final boolean chord, toggle, tint;
+        final boolean chord, toggle;
         final float glyph; // longest side of the glyph as a fraction of the control side
         final float defaultFx, defaultFy, defaultSide;
         float fx, fy, side; // centre (fx from the edge, fy of the height) and side (of the height)
@@ -74,28 +74,27 @@ public class GamepadOverlay extends View {
         boolean down;
 
         private Control(String label, String icon, int edge, int shape, float fx, float fy, float side,
-                float glyph, int button, int axis, boolean chord, boolean toggle, boolean tint) {
+                float glyph, int button, int axis, boolean chord, boolean toggle) {
             this.label = label; this.icon = icon; this.edge = edge; this.shape = shape;
             this.fx = fx; this.fy = fy; this.side = side; this.glyph = glyph;
             this.defaultFx = fx; this.defaultFy = fy; this.defaultSide = side;
-            this.button = button; this.axis = axis; this.chord = chord; this.toggle = toggle; this.tint = tint;
+            this.button = button; this.axis = axis; this.chord = chord; this.toggle = toggle;
         }
     }
 
     // Top bar tile, 140 px of a 1456 px tall reference frame.
     private static Control tile(String icon, float fx, float glyph, int button, boolean toggle) {
-        return new Control("", icon, EDGE_LEFT, TILE_SHAPE, fx, 0.0652f, 0.0962f, glyph, button, -1, false, toggle, false);
+        return new Control("", icon, EDGE_LEFT, TILE_SHAPE, fx, 0.0652f, 0.0962f, glyph, button, -1, false, toggle);
     }
 
     private static Control octagon(String icon, int edge, float fx, float fy, float side, float glyph,
             int button, int axis) {
-        return new Control("", icon, edge, OCTAGON_SHAPE, fx, fy, side, glyph, button, axis, false, false, false);
+        return new Control("", icon, edge, OCTAGON_SHAPE, fx, fy, side, glyph, button, axis, false, false);
     }
 
-    // Actions the reference art has no glyph for keep a Lucide icon, tinted to match at draw time.
     private static Control extra(String label, String icon, int edge, float fx, float fy, float side,
             int button, int axis, boolean chord) {
-        return new Control(label, icon, edge, OCTAGON_SHAPE, fx, fy, side, 0.56f, button, axis, chord, false, true);
+        return new Control(label, icon, edge, OCTAGON_SHAPE, fx, fy, side, 0.56f, button, axis, chord, false);
     }
 
     // Hytale's default controller bindings (Settings > Controls, build 34): A jump, R3 crouch/slide/roll,
@@ -269,13 +268,16 @@ public class GamepadOverlay extends View {
         return enabled && !physical && (inGame || editing);
     }
 
-    // The eye also stays while the pad is off, so it can be turned back on.
+    // The top bar also stays while the pad is off, so it can be turned back on. With a real gamepad only the
+    // gear stays: it is the one way to the settings panel, also on handhelds with built-in controls.
     private boolean visible(Control c) {
+        if (physical)
+            return isGear(c);
         // With touch aiming the attack/break button is replaced by holding a finger on the view; the
         // shield (defend, and place with a block) stays.
         if (touchAim && c.axis == RIGHT_TRIGGER)
             return false;
-        return c.toggle || isAction(c) ? !physical && (!enabled || inGame || editing) : live();
+        return c.toggle || isAction(c) ? !enabled || inGame || editing : live();
     }
 
     private static boolean isGear(Control c) {
@@ -310,6 +312,11 @@ public class GamepadOverlay extends View {
         invalidate();
     }
 
+    /** A real gamepad is connected, so there are no on-screen controls to edit. */
+    boolean hasPhysicalGamepad() {
+        return physical;
+    }
+
     /** Opens the layout editor (from the panel), turning the pad on first if it was off. */
     void startEditor() {
         if (!enabled)
@@ -333,6 +340,8 @@ public class GamepadOverlay extends View {
         if (found == physical)
             return;
         physical = found;
+        if (physical && editing)
+            setEditing(false); // its controls are gone, and it would keep taking every touch
         releaseAll();
         applyNative();
         invalidate();
@@ -1020,7 +1029,7 @@ public class GamepadOverlay extends View {
             // The glyph bitmaps carry a 4% margin on each side.
             float g = r * c.glyph / 0.92f;
             box.set(x - g, y - g, x + g, y + g);
-            icon.setColorFilter(c.down ? accentTint : c.tint ? glyphTint : null);
+            icon.setColorFilter(c.down ? accentTint : glyphTint);
             icon.setAlpha(c.toggle && !enabled ? 150 : 255);
             canvas.drawBitmap(c.bitmap, null, box, icon);
         } else if (isGear(c)) {

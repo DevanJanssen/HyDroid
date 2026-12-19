@@ -5,7 +5,7 @@ SPDX-License-Identifier: GPL-3.0-only
 
 # Third-party notices
 
-HytaleMobile is licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)). It builds on the components below, which keep their own licenses. None of them is vendored in this repository: the build scripts download them from their upstream sources. The licenses of the .NET packages the launcher uses are in [Licenses](Licenses).
+HyDroid is licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)). It builds on the components below, which keep their own licenses. Except for the Lucide icons, none of them is vendored in this repository: the build scripts download them from their upstream sources. The licenses of the .NET packages the launcher uses are in [Licenses](Licenses).
 
 | Component | Used for | License | Source |
 | --- | --- | --- | --- |
@@ -21,6 +21,7 @@ HytaleMobile is licensed under the GNU General Public License v3.0 (see [LICENSE
 | RocksDB 11.2 | World storage for the server (patched) | Apache-2.0 or GPL-2.0 | <https://github.com/facebook/rocksdb> |
 | zstd 1.5.7 | Compression | BSD-3-Clause or GPL-2.0 | <https://github.com/facebook/zstd> |
 | zstd-jni 1.5.7-6 | Compression from Java | BSD-2-Clause | <https://github.com/luben/zstd-jni> |
+| Lucide | Touch control icons | ISC, with icons from Feather under MIT | <https://github.com/lucide-icons/lucide> |
 | Android NDK `libc++_shared.so` | C++ runtime for quiche | Apache-2.0 with LLVM exception | <https://developer.android.com/ndk> |
 
 Hytale, its client, server and assets are © Hypixel Studios and are not part of this project.

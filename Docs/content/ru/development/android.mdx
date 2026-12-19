@@ -110,6 +110,8 @@ NativeAOT читает значения `DOTNET_` как шестнадцате�
 | Файл журнала клиента | `adb shell run-as org.hyprism.game cat <files>/UserData/Logs/<date>_client.log` |
 | MobileGlues | `adb shell run-as org.hyprism.game cat <files>/MG/latest.log` |
 
+Командам `run-as` нужно отлаживаемое приложение. [APK игрового хоста](#game-host-apk) отлаживаемый, а APK лаунчера и APK из релиза нет, чтобы компьютер, подключённый через `adb`, не мог прочитать сессию аккаунта.
+
 Загрузчик записывает следующую диагностику:
 
 - `UNIMPLEMENTED <symbol>` для импорта без прослойки.

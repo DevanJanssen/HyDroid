@@ -115,3 +115,9 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Hyprism Launcher"
 SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = "Sources/Hyprism.MachOLoader/android/assets/icons/*.png"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 Lucide Icons and Contributors", "2013-present Cole Bemis"]
+SPDX-License-Identifier = "ISC AND MIT"

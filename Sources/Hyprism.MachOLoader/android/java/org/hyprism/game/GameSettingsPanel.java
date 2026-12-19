@@ -30,7 +30,7 @@ final class GameSettingsPanel extends FrameLayout {
     private final GamepadOverlay pad;
     private final LinearLayout card;
     private final TextView restartNote;
-    private final Button restartButton;
+    private final Button restartButton, edit;
     private final TextView[] chips = new TextView[GameSettings.RESOLUTIONS.length];
 
     GameSettingsPanel(HytaleActivity activity, GamepadOverlay pad) {
@@ -128,7 +128,7 @@ final class GameSettingsPanel extends FrameLayout {
         });
         row("Control size", "Makes all on-screen buttons larger or smaller at once.", size, true);
 
-        Button edit = button("Control position and opacity…", true);
+        edit = button("Control position and opacity…", true);
         edit.setOnClickListener(v -> {
             hide();
             pad.startEditor();
@@ -152,6 +152,7 @@ final class GameSettingsPanel extends FrameLayout {
     void show() {
         paintChips();
         refreshRestart();
+        edit.setVisibility(pad.hasPhysicalGamepad() ? GONE : VISIBLE);
         pad.panelOpened();
         setVisibility(VISIBLE);
     }
