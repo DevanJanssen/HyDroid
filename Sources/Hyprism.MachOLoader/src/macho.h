@@ -176,6 +176,7 @@ extern const struct shim posix_shims[];
 extern const size_t posix_shims_count;
 extern const struct shim dyld_shims[];
 extern const size_t dyld_shims_count;
+void macho_patch_dotnet_digests(uint32_t *text, size_t words); // crypto.c, before the text is protected
 extern const struct shim crypto_shims[];
 extern const size_t crypto_shims_count;
 extern const struct shim net_shims[];

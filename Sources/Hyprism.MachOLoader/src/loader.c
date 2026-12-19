@@ -791,6 +791,11 @@ static struct macho_image *link_image(const char *path, int run_init)
     if (!apply_chained_fixups(image) && !apply_dyld_info(image))
         LOG("%s has no fixups", path);
     setup_tlv(image);
+    size_t text_size;
+    if (macho_find_section(image, "__TEXT", "__swift5_types", NULL)) {
+        uint32_t *text = macho_find_section(image, "__TEXT", "__text", &text_size);
+        macho_patch_dotnet_digests(text, text_size / 4);
+    }
     protect_segments(image);
     if (run_init)
         run_initializers(image);

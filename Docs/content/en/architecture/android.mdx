@@ -75,7 +75,7 @@ Shims keep the Darwin calling convention and data layouts on one side and call B
 | `posix.c` | Files, `stat` and `dirent` layouts, `open` and `fcntl` flags, variadic stdio, `mmap`, Mach VM, `sysctl`, `sysconf`, users, `clonefile` and `fcopyfile` |
 | `signals.c` | Signal numbers and flags, and a host handler that converts between Linux and Darwin `ucontext` and records native faults |
 | `net.c` | `sockaddr` layouts, socket options, `msghdr`, `getaddrinfo`, interfaces, and `kqueue` over `epoll` |
-| `crypto.c` | CommonCrypto digests, HMAC, PBKDF2, AES, and random bytes |
+| `crypto.c` | CommonCrypto digests, HMAC, PBKDF2, AES, and random bytes, and the .NET 11 digest functions |
 | `cf.c`, `objc.c` | A small CoreFoundation and Objective-C runtime with the Foundation classes the client messages |
 | `cxx.c` | The libc++ functions bundled dylibs import, on Apple's alternate `std::string` layout |
 | `dyld.c` | `dlopen` and `dlsym`, library replacements, and bundled dylib loading |
@@ -86,6 +86,7 @@ Shims keep the Darwin calling convention and data layouts on one side and call B
 Key compatibility rules that the shims implement:
 
 - Darwin variadic functions pass every variadic argument on the stack. `printf`, `open`, `fcntl`, and similar functions enter through assembly that hands the caller's stack pointer to C.
+- Clients from 0.8.3 use .NET 11, which hashes through Swift functions that call CryptoKit. The loader finds these six functions by their first instructions and redirects them to `crypto.c` before it protects the code. It logs `.NET digest functions: 6 of 6 found`. A lower number, except 0 for older clients, means that a .NET update changed the functions and the patterns in `macho_patch_dotnet_digests` need an update.
 - Darwin packs stack arguments at their natural size, while AAPCS64 gives each one an 8-byte slot. A function with more than eight integer arguments and two or more 4-byte values on the stack enters through a `STACK_ARGS` trampoline that hands the caller's stack area to C. This covers `glTexSubImage3D`, `glCompressedTexSubImage3D`, `glBlitFramebuffer`, `glCopyImageSubData`, and `CCCryptorCreateWithMode`; without it the client's interface atlas was uploaded with the wrong pixel type and stayed empty.
 - Linux and Darwin share errno values 1 to 34 except 11, which is `EAGAIN` on Linux and `EDEADLK` on Darwin. Translating it wrongly turns every would-block socket read into an unknown socket error.
 - `setjmp` and `longjmp` keep their own register layout inside Darwin's 192-byte `jmp_buf`, which is smaller than Bionic's.

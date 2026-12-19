@@ -796,6 +796,110 @@ static int cc_cryptor_release(struct cryptor *c)
 }
 
 // ---------------------------------------------------------------------------
+// .NET 11 digests. Clients from 0.8.3 hash through Swift functions that .NET compiles into the client
+// and that call CryptoKit. Those functions take plain C arguments, so macho_patch_dotnet_digests
+// redirects them here instead of emulating the Swift runtime. They follow pal_swiftbindings.swift.
+
+// PAL_HashAlgorithm: MD5 1, SHA1 2, SHA256 3, SHA384 4, SHA512 5.
+static int dotnet_digest_init(struct hmac_state *h, int32_t algorithm, int32_t *size)
+{
+    static const uint32_t algs[] = { HMAC_MD5, HMAC_SHA1, HMAC_SHA256, HMAC_SHA384, HMAC_SHA512 };
+    if (!size)
+        return 0;
+    *size = 0;
+    if (algorithm < 1 || algorithm > 5)
+        return 0;
+    h->alg = algs[algorithm - 1];
+    *size = (int32_t)digest_len(h->alg);
+    digest_init(h);
+    return 1;
+}
+
+static int32_t dotnet_digest_one_shot(int32_t algorithm, const void *data, int32_t len, uint8_t *out, int32_t out_len,
+                                      int32_t *size)
+{
+    struct hmac_state h;
+    if (!out || !dotnet_digest_init(&h, algorithm, size) || out_len < *size)
+        return -1;
+    if (data && len > 0)
+        digest_update(&h, data, (size_t)len);
+    digest_final(&h, out);
+    return 1;
+}
+
+static void *dotnet_digest_create(int32_t algorithm, int32_t *size)
+{
+    struct hmac_state *h = calloc(1, sizeof *h);
+    if (h && dotnet_digest_init(h, algorithm, size))
+        return h;
+    free(h);
+    return NULL;
+}
+
+static int32_t dotnet_digest_update(struct hmac_state *h, const void *data, int32_t len)
+{
+    if (len == 0)
+        return 1;
+    if (!h || !data || len < 0)
+        return -1;
+    digest_update(h, data, (size_t)len);
+    return 1;
+}
+
+static int32_t dotnet_digest_reset(struct hmac_state *h)
+{
+    if (!h)
+        return -1;
+    digest_init(h);
+    return 1;
+}
+
+static int32_t dotnet_digest_final(struct hmac_state *h, uint8_t *out, int32_t out_len)
+{
+    if (!h || !out || out_len < (int32_t)digest_len(h->alg))
+        return -1;
+    digest_final(h, out);
+    return dotnet_digest_reset(h);
+}
+
+// The client has no symbols, so its functions are found by their first instructions.
+void macho_patch_dotnet_digests(uint32_t *text, size_t words)
+{
+    static const struct { uint32_t code[12]; void *replacement; } functions[] = {
+        { { 0xa9bd57f6, 0xa9014ff4, 0xa9027bfd, 0x910083fd, 0xd11203ff, 0x910003f3, 0x910e0268, 0xf9015e68, 0xf9016265,
+            0xb902b664, 0xf9015663, 0xb902a662 }, (void *)dotnet_digest_one_shot },
+        { { 0xa9be4ff4, 0xa9017bfd, 0x910043fd, 0xd10cc3ff, 0xb90127e0, 0xf90097e1, 0xb81e83bf, 0xf81e03bf, 0xf81d83bf,
+            0x381d03bf, 0xb81e83a0, 0xf81e03a1 }, (void *)dotnet_digest_create },
+        { { 0xa9be4ff4, 0xa9017bfd, 0x910043fd, 0xd10583ff, 0xf81183a0, 0xf81103a1, 0xb810c3a2, 0xf81e83bf, 0xf81e03bf,
+            0xb81d83bf, 0xf81d03bf, 0xf81c83bf }, (void *)dotnet_digest_update },
+        { { 0xa9be4ff4, 0xa9017bfd, 0x910043fd, 0xd10843ff, 0x910003f3, 0xf9007260, 0x52800028, 0xb9005668, 0xf81e83bf,
+            0xf81e03bf, 0xf81d83bf, 0xd2800000 }, (void *)dotnet_digest_reset },
+        { { 0xa9bd57f6, 0xa9014ff4, 0xa9027bfd, 0x910083fd, 0xd10603ff, 0xb81043a2, 0xf81083a1, 0xf81103a0, 0xd2800003,
+            0xf81183a3, 0xf81d83a3, 0xf81d03a3 }, (void *)dotnet_digest_final },
+        { { 0xd100c3ff, 0xa9027bfd, 0x910083fd, 0xf90007e0, 0xf81f83bf, 0xf9000bff, 0xf81f83a0, 0xb40000a0, 0x14000001,
+            0xf94007e8, 0xf90003e8, 0x14000002 }, (void *)free },
+    };
+    enum { COUNT = sizeof functions / sizeof functions[0] };
+    uint32_t *found[COUNT] = { 0 };
+    size_t matches = 0;
+    for (size_t i = 0; i + 12 <= words; i++)
+        for (size_t f = 0; f < COUNT; f++)
+            if (text[i] == functions[f].code[0] && memcmp(text + i, functions[f].code, sizeof functions[f].code) == 0) {
+                matches += !found[f];
+                found[f] = text + i;
+            }
+    // They share a context, so a partial match must not be patched.
+    macho_log("macho", ".NET digest functions: %zu of %d found", matches, COUNT);
+    if (matches != COUNT)
+        return;
+    for (size_t f = 0; f < COUNT; f++) {
+        found[f][0] = 0x58000050u; // ldr x16, #8
+        found[f][1] = 0xD61F0200u; // br x16
+        memcpy(found[f] + 2, &functions[f].replacement, sizeof(void *));
+    }
+}
+
+// ---------------------------------------------------------------------------
 
 const struct shim crypto_shims[] = {
     { "_CC_MD5_Init", (void *)cc_md5_init }, { "_CC_MD5_Update", (void *)cc_md5_update },

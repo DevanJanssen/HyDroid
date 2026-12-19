@@ -13,6 +13,8 @@ static ssize_t getrandom(void *b, size_t n, unsigned f) { (void)f; arc4random_bu
 #include "../src/crypto.c"
 #include <CommonCrypto/CommonCrypto.h>
 
+void macho_log(const char *tag, const char *fmt, ...) { (void)tag; (void)fmt; }
+
 static int failures;
 #define CHECK(cond, ...) do { if (!(cond)) { failures++; printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
 
@@ -33,6 +35,16 @@ int main(void)
         for (size_t off = 0; off < n; off += 7) cc_sha256_update(&s, data + off, (uint32_t)(n - off < 7 ? n - off : 7));
         struct sha256_state copy = s; cc_sha256_final(a, &copy); CC_SHA256(data, (CC_LONG)n, b);
         CHECK(!memcmp(a, b, 32), "sha256 stream %zu", n);
+        // .NET 11 entry points, with the context reused after the final call
+        int32_t size;
+        CHECK(dotnet_digest_one_shot(3, n ? data : NULL, (int32_t)n, a, 32, &size) == 1 && size == 32 && !memcmp(a, b, 32), "dotnet sha256 %zu", n);
+        void *ctx = dotnet_digest_create(2, &size);
+        CC_SHA1(data, (CC_LONG)n, b);
+        for (int round = 0; round < 2; round++) {
+            CHECK(dotnet_digest_update(ctx, data, (int32_t)(n / 2)) == 1 && dotnet_digest_update(ctx, data + n / 2, (int32_t)(n - n / 2)) == 1, "dotnet update");
+            CHECK(dotnet_digest_final(ctx, a, 64) == 1 && size == 20 && !memcmp(a, b, 20), "dotnet sha1 %zu round %d", n, round);
+        }
+        free(ctx);
         uint32_t algs[] = { kCCHmacAlgSHA1, kCCHmacAlgMD5, kCCHmacAlgSHA256, kCCHmacAlgSHA384, kCCHmacAlgSHA512, kCCHmacAlgSHA224 };
         for (int k = 0; k < 6; k++) {
             size_t klen = (n * 3) % 200;
