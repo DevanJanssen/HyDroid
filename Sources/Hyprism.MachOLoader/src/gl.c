@@ -598,6 +598,108 @@ static void w_Viewport(GLint x, GLint y, GLsizei w, GLsizei h)
     set_flip_uniform();
 }
 
+// ---------------------------------------------------------------------------
+// Buffer textures whose buffer is resized
+//
+// glBufferData gives a buffer new storage, and a texture attached to it with glTexBuffer has to follow.
+// Adreno drivers keep reading the old storage when the size changes, until glTexBuffer is called again.
+// The client grows its light list that way, so light clusters past the old end lost their light data and
+// a torch's light stopped at a straight edge. The texture is attached again after such a resize.
+
+static struct buffer_texture { GLuint texture, buffer; GLenum format; intptr_t size; } g_buffer_textures[64];
+static GLuint g_bound_buffers[4];
+
+static void (*real_BindBuffer)(GLenum, GLuint);
+static void (*real_BufferData)(GLenum, intptr_t, const void *, GLenum);
+static void (*real_TexBuffer)(GLenum, GLenum, GLuint);
+static void (*real_DeleteTextures)(GLsizei, const GLuint *);
+static void (*real_DeleteBuffers)(GLsizei, const GLuint *);
+static void (*gl_BindTexture)(GLenum, GLuint);
+static void (*gl_GetInteger)(GLenum, GLint *);
+
+static GLuint *bound_buffer(GLenum target)
+{
+    switch (target) {
+    case 0x8892: return &g_bound_buffers[0]; // GL_ARRAY_BUFFER
+    case 0x8C2A: return &g_bound_buffers[1]; // GL_TEXTURE_BUFFER
+    case 0x8F36: return &g_bound_buffers[2]; // GL_COPY_READ_BUFFER
+    case 0x8F37: return &g_bound_buffers[3]; // GL_COPY_WRITE_BUFFER
+    default: return NULL;
+    }
+}
+
+static void w_BindBuffer(GLenum target, GLuint buffer)
+{
+    GLuint *bound = bound_buffer(target);
+    if (bound)
+        *bound = buffer;
+    real_BindBuffer(target, buffer);
+}
+
+static void w_TexBuffer(GLenum target, GLenum format, GLuint buffer)
+{
+    real_TexBuffer(target, format, buffer);
+    GLint texture = 0;
+    gl_GetInteger(0x8C2C, &texture); // GL_TEXTURE_BINDING_BUFFER
+    struct buffer_texture *entry = NULL;
+    for (size_t i = 0; i < SHIM_COUNT(g_buffer_textures); i++) {
+        struct buffer_texture *t = &g_buffer_textures[i];
+        if (t->texture == (GLuint)texture) {
+            entry = t;
+            break;
+        }
+        if (!t->texture && !entry)
+            entry = t;
+    }
+    if (texture && entry)
+        *entry = (struct buffer_texture){ (GLuint)texture, buffer, format, -1 };
+}
+
+static void w_BufferData(GLenum target, intptr_t size, const void *data, GLenum usage)
+{
+    real_BufferData(target, size, data, usage);
+    GLuint *bound = bound_buffer(target);
+    if (!bound || !*bound)
+        return;
+    for (size_t i = 0; i < SHIM_COUNT(g_buffer_textures); i++) {
+        struct buffer_texture *t = &g_buffer_textures[i];
+        if (!t->texture || t->buffer != *bound || t->size == size)
+            continue;
+        GLint previous = 0;
+        gl_GetInteger(0x8C2C, &previous);
+        gl_BindTexture(0x8C2A, t->texture);
+        real_TexBuffer(0x8C2A, t->format, t->buffer);
+        gl_BindTexture(0x8C2A, (GLuint)previous);
+        static _Atomic int n;
+        if (atomic_fetch_add(&n, 1) < 40)
+            macho_log("gl", "buffer texture %u: buffer %u resized from %ld to %ld bytes, attached again", t->texture,
+                      t->buffer, (long)t->size, (long)size);
+        t->size = size;
+    }
+}
+
+static void w_DeleteTextures(GLsizei count, const GLuint *textures)
+{
+    for (GLsizei k = 0; k < count; k++)
+        for (size_t i = 0; i < SHIM_COUNT(g_buffer_textures); i++)
+            if (textures[k] && g_buffer_textures[i].texture == textures[k])
+                g_buffer_textures[i].texture = 0;
+    real_DeleteTextures(count, textures);
+}
+
+static void w_DeleteBuffers(GLsizei count, const GLuint *buffers)
+{
+    for (GLsizei k = 0; k < count; k++) {
+        for (size_t i = 0; i < SHIM_COUNT(g_bound_buffers); i++)
+            if (g_bound_buffers[i] == buffers[k])
+                g_bound_buffers[i] = 0;
+        for (size_t i = 0; i < SHIM_COUNT(g_buffer_textures); i++)
+            if (g_buffer_textures[i].buffer == buffers[k])
+                g_buffer_textures[i].texture = 0;
+    }
+    real_DeleteBuffers(count, buffers);
+}
+
 static const struct { const char *name; void **real; void *entry; } k_glsl_entries[] = {
     { "glShaderSource", (void **)&real_ShaderSource, (void *)w_ShaderSource },
     { "glCompileShader", (void **)&real_CompileShader, (void *)w_CompileShader },
@@ -605,6 +707,11 @@ static const struct { const char *name; void **real; void *entry; } k_glsl_entri
     { "glLinkProgram", (void **)&real_LinkProgram, (void *)w_LinkProgram },
     { "glUseProgram", (void **)&real_UseProgram, (void *)w_UseProgram },
     { "glViewport", (void **)&real_Viewport, (void *)w_Viewport },
+    { "glBindBuffer", (void **)&real_BindBuffer, (void *)w_BindBuffer },
+    { "glBufferData", (void **)&real_BufferData, (void *)w_BufferData },
+    { "glTexBuffer", (void **)&real_TexBuffer, (void *)w_TexBuffer },
+    { "glDeleteTextures", (void **)&real_DeleteTextures, (void *)w_DeleteTextures },
+    { "glDeleteBuffers", (void **)&real_DeleteBuffers, (void *)w_DeleteBuffers },
 };
 
 static void resolve_glsl_helpers(void *(*resolve)(const char *))
@@ -623,7 +730,10 @@ static void resolve_glsl_helpers(void *(*resolve)(const char *))
     RESOLVE(Uniform2i, void (*)(GLint, GLint, GLint));
     RESOLVE(Uniform3i, void (*)(GLint, GLint, GLint, GLint));
     RESOLVE(Uniform4i, void (*)(GLint, GLint, GLint, GLint, GLint));
+    RESOLVE(BindTexture, void (*)(GLenum, GLuint));
 #undef RESOLVE
+    if (!gl_GetInteger)
+        gl_GetInteger = (void (*)(GLenum, GLint *))resolve("glGetIntegerv");
 }
 
 // ---------------------------------------------------------------------------

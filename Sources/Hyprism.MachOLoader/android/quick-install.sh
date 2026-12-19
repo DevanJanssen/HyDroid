@@ -20,7 +20,9 @@ fail() { echo "error: $*" >&2; exit 1; }
 apksigner() { "$tools/apksigner" -J-enable-native-access=ALL-UNNAMED "$@"; }
 certificate() { apksigner verify --print-certs "$1" | grep -m1 'SHA-256' | sed 's/.*: //'; }
 check_closed() {
-    if "$adb" shell ps -A -o ARGS </dev/null | tr -d '\r' | grep -qx "$app:game *"; then
+    # Android keeps the empty game process after the game quits, so look for its window and world server.
+    if "$adb" shell "dumpsys activity activities; ps -A -o ARGS" </dev/null |
+        grep -E "ActivityRecord.*$app/\.HytaleActivity|HytaleServer\.jar" >/dev/null; then
         fail "Hytale is still open. Quit it and swipe the app away, then run this again."
     fi
 }

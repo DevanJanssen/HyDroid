@@ -61,7 +61,7 @@ In the game, to change the resolution, battery mode and other device settings, t
 
 On a device with two screens, such as the AYN Thor, the second screen has three tabs:
 
-- **Map:** the map around you with the compass at the top and your coordinates on the right. The map also shows the day and time, the biome, the frame rate, and a zoom from 0.5x to 4x.
+- **Map:** the map around you with the compass at the top. The bar on the right shows the day and time, your coordinates, the biome, the frame rate, and a zoom from 0.5x to 4x.
 - **Inventory:** your character, armor, and items. Tap an item and then a slot to move it, or drag it there. **Quick** moves the selected item between the inventory and the hotbar, or puts armor on. **Split** moves half of it to a free slot, **Drop** drops it, and **Sort** sorts the inventory.
 - **Settings:** render distance, field of view, brightness, volume, and other options. Render distance and field of view change after a restart of the game.
 

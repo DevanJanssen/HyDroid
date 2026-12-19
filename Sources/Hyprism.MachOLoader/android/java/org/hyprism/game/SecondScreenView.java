@@ -593,9 +593,8 @@ final class SecondScreenView extends View {
 
     private void drawMapPage(Canvas canvas, RectF page) {
         boolean compass = GameSettings.secondCompass(activity), coordinates = GameSettings.secondCoordinates(activity);
-        // The map takes the page; only the coordinates have a column of their own.
-        float side = 170, left = page.left, right = coordinates ? page.right - side - GAP : page.right, middle = (left + right) / 2;
-        patch(canvas, "Containers/ContainerPatch", left, page.top, right, page.bottom, 46, BOX);
+        float side = 220, left = page.left, right = page.right - side - GAP, middle = (left + right) / 2;
+        border(canvas, left, page.top, right, page.bottom);
         canvas.save();
         canvas.clipRect(left + 10, page.top + 10, right - 10, page.bottom - 10);
         drawMap(canvas, middle, page.centerY(), right - left, page.height(), compass ? 70 : 0);
@@ -603,37 +602,55 @@ final class SecondScreenView extends View {
             drawCompass(canvas, middle, page.top + 30, Math.min(2.4f, (right - left - 40) / 500));
         canvas.restore();
 
+        // The bar beside the map: sections that share the space left over, so it is full at any height.
+        boolean place = GameSettings.secondBiome(activity) && !(biome.isEmpty() && zone.isEmpty());
+        float l = page.right - side, center = l + side / 2, top = page.top + 8, row = 42, size = 60;
+        float used = 92 + (coordinates ? 34 + 3 * row : 0) + (place ? 68 : 0) + 72 + 100;
+        float space = Math.max(0, (page.height() - 16 - used) / (3 + (coordinates ? 1 : 0) + (place ? 1 : 0)));
+        border(canvas, l, page.top, page.right, page.bottom);
+
+        top += space / 2;
+        label(canvas, "DAY " + day, center, top);
+        text(canvas, String.format(Locale.ROOT, "%02d:%02d", minute / 60, minute % 60), center, top + 72, 44, TEXT, bold,
+            Paint.Align.CENTER, side - 32);
+        top = divider(canvas, l, top + 92, space);
+
         if (coordinates) {
             double[] values = { x, y, z };
-            int[] colors = { 0xFFB13158, 0xFF63B649, 0xFF588AC2 };
-            float height = (page.height() - 2 * GAP) / 3, l = page.right - side, center = l + side / 2;
+            int[] colors = { 0xFFE0617F, 0xFF7CCB62, 0xFF6FA5DE };
+            label(canvas, "POSITION", center, top);
             for (int i = 0; i < 3; i++) {
-                float top = page.top + i * (height + GAP);
-                frame(canvas, l, top, page.right, top + height, EDGE);
-                fill(canvas, l, top, page.right, top + 6, colors[i]);
-                text(canvas, "XYZ".substring(i, i + 1), center, top + height / 2 - 18, 30, HINT, bold, Paint.Align.CENTER, side);
-                text(canvas, String.valueOf((int) Math.floor(values[i])), center, top + height / 2 + 32, 40, TEXT, bold,
-                    Paint.Align.CENTER, side - 16);
+                float baseline = top + 34 + i * row + 30;
+                text(canvas, "XYZ".substring(i, i + 1), l + 32, baseline, 28, colors[i], bold, Paint.Align.LEFT, 30);
+                text(canvas, String.valueOf((int) Math.floor(values[i])), page.right - 32, baseline, 28, TEXT, bold,
+                    Paint.Align.RIGHT, side - 96);
             }
+            top = divider(canvas, l, top + 34 + 3 * row, space);
         }
+        if (place) {
+            label(canvas, "BIOME", center, top);
+            text(canvas, words(biome.isEmpty() ? zone : biome), center, top + 56, 25, TEXT, bold, Paint.Align.CENTER, side - 32);
+            top = divider(canvas, l, top + 68, space);
+        }
+        label(canvas, "FPS", center, top);
+        text(canvas, String.valueOf(fps), center, top + 60, 32, TEXT, bold, Paint.Align.CENTER, side - 32);
+        top = divider(canvas, l, top + 72, space);
 
-        // Time, frame rate and place in the corner of the map, the zoom in the other one.
-        float bottom = page.bottom - 26, from = left + 26;
-        boolean place = GameSettings.secondBiome(activity) && !(biome.isEmpty() && zone.isEmpty());
-        float high = place ? 122 : 76, wide = 340;
-        frame(canvas, from, bottom - high, from + wide, bottom, EDGE);
-        text(canvas, String.format(Locale.ROOT, "Day %d  %02d:%02d", day, minute / 60, minute % 60), from + 18, bottom - high + 48, 30,
-            TEXT, bold, Paint.Align.LEFT, 210);
-        text(canvas, fps + " FPS", from + wide - 18, bottom - high + 48, 24, HINT, bold, Paint.Align.RIGHT, 95);
-        if (place)
-            text(canvas, words(biome.isEmpty() ? zone : biome), from + 18, bottom - 24, 26, TEXT, regular, Paint.Align.LEFT, wide - 36);
-        float size = 76, plus = right - 26 - size, minus = plus - 92 - size;
-        button(canvas, minus, bottom - size, minus + size, bottom, "\u2212", 44, TEXT, () -> step(false));
-        button(canvas, plus, bottom - size, plus + size, bottom, "+", 44, TEXT, () -> step(true));
-        paint.setShadowLayer(6, 0, 0, Color.BLACK);
+        label(canvas, "ZOOM", center, top);
+        button(canvas, l + 20, top + 36, l + 20 + size, top + 36 + size, "\u2212", 38, TEXT, () -> step(false));
+        button(canvas, page.right - 20 - size, top + 36, page.right - 20, top + 36 + size, "+", 38, TEXT, () -> step(true));
         text(canvas, (zoom == Math.round(zoom) ? String.valueOf(Math.round(zoom)) : String.format(Locale.ROOT, "%.1f", zoom)) + "x",
-            (minus + size + plus) / 2, bottom - size / 2 + 11, 30, TEXT, bold, Paint.Align.CENTER, 88);
-        paint.clearShadowLayer();
+            center, top + 36 + size / 2 + 10, 28, TEXT, bold, Paint.Align.CENTER, side - 2 * size - 44);
+    }
+
+    private void label(Canvas canvas, String s, float center, float top) {
+        text(canvas, s, center, top + 22, 20, HINT, bold, Paint.Align.CENTER, 160);
+    }
+
+    /** Draws a line halfway the space below a section and returns where the next one starts. */
+    private float divider(Canvas canvas, float left, float bottom, float space) {
+        fill(canvas, left + 24, bottom + space / 2 - 1, left + 196, bottom + space / 2 + 1, EDGE);
+        return bottom + space;
     }
 
     /** To the next of 0.5x, 1x, 2x and 4x, also from a size in between after a pinch. */
@@ -995,6 +1012,18 @@ final class SecondScreenView extends View {
     private void fill(Canvas canvas, float left, float top, float right, float bottom, int color) {
         paint.setColor(color);
         canvas.drawRect(left, top, right, bottom, paint);
+    }
+
+    /** The game's container without a title bar. Its image has no top edge, so the top mirrors the bottom. */
+    private void border(Canvas canvas, float left, float top, float right, float bottom) {
+        float middle = (top + bottom) / 2;
+        for (int half = 0; half < 2; half++) {
+            canvas.save();
+            canvas.scale(1, half == 0 ? 1 : -1, 0, middle);
+            canvas.clipRect(left, middle, right, bottom);
+            patch(canvas, "Containers/ContainerPatch", left, top, right, bottom, 46, BOX);
+            canvas.restore();
+        }
     }
 
     /** An image whose corners (slice pixels of it) keep their size while the rest stretches. */

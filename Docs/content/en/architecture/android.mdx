@@ -129,6 +129,7 @@ The client renders with OpenGL 4.1 core through MobileGlues, which translates GL
 | Functions with more than eight integer arguments read packed Darwin stack arguments | `STACK_ARGS` trampolines for `glTexSubImage3D`, `glCompressedTexSubImage3D`, `glBlitFramebuffer`, and `glCopyImageSubData` |
 | OpenGL ES has no `layout(origin_upper_left)` for `gl_FragCoord` | A fragment shader that declares it gets a macro that flips y against the viewport height, kept in a uniform through `glViewport` and `glUseProgram` |
 | GLSL ES has no uniform initializers, so `uniform float uOpacity = 1.0;` reads as 0 | The constant values are parsed from the source and set with `glUniform*` after every `glLinkProgram` |
+| Adreno drivers keep reading the old storage of a buffer texture after `glBufferData` changes the buffer size | The texture is attached again with `glTexBuffer` after such a resize |
 
 The interface batcher shader tests text masks and scissors in top-left window coordinates. Without the flip, only elements near the vertical center of the screen passed those tests. Without the initializers, the avatar preview drew with a global transparency of 0.
 
