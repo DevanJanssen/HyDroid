@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Makes a copy of HytaleServer.jar that loads its native libraries on Android arm64.
 
-ZstdNative and QuicheNative accept Linux only on amd64 and then extract
-native/linux-x64/*.so from the jar. This rewrites their "amd64" constant to
-"aarch64" and replaces those two entries with Android arm64 builds.
+ZstdNative and QuicheNative extract native/linux-arm64/*.so from the jar. This
+replaces those two glibc builds with Android ones. Servers before 0.8.2 accept
+Linux only on amd64 and extract native/linux-x64/*.so: there those entries are
+replaced and the "amd64" constant of the two classes becomes "aarch64".
 RocksDbNative needs no patch: it honours -Drocksdb.lib.path.
 The server calls Netty's Quic.ensureAvailability(), whose native library exists
 only for glibc; with the QUICHE transport Netty QUIC is not used, so that method
@@ -122,15 +123,18 @@ def empty_void_method(data: bytes, name: str) -> bytes:
 
 def main() -> None:
     src, dst, zstd, quiche = sys.argv[1:5]
-    replacements = {
-        "native/linux-x64/libzstd.so": open(zstd, "rb").read(),
-        "native/linux-x64/libquiche.so": open(quiche, "rb").read(),
-    }
     done = set()
     with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
+        arm64 = "native/linux-arm64/libquiche.so" in zin.namelist()
+        classes = set() if arm64 else PATCHED_CLASSES
+        folder = "native/linux-arm64/" if arm64 else "native/linux-x64/"
+        replacements = {
+            folder + "libzstd.so": open(zstd, "rb").read(),
+            folder + "libquiche.so": open(quiche, "rb").read(),
+        }
         for item in zin.infolist():
             data = zin.read(item.filename)
-            if item.filename in PATCHED_CLASSES:
+            if item.filename in classes:
                 data = rewrite_utf8(data, "amd64", "aarch64")
                 done.add(item.filename)
             elif item.filename.endswith(QUIC_CLASS_SUFFIX):
@@ -142,7 +146,7 @@ def main() -> None:
                 data = replacements[item.filename]
                 done.add(item.filename)
             zout.writestr(item, data)
-    missing = (PATCHED_CLASSES | set(replacements) | {STORE_CLASS}) - done
+    missing = (classes | set(replacements) | {STORE_CLASS}) - done
     if missing:
         raise SystemExit(f"entries not found: {sorted(missing)}")
     print(f"wrote {dst}")

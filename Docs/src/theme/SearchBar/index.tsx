@@ -4,29 +4,27 @@
 import Link from '@docusaurus/Link'
 import { useLocation } from '@docusaurus/router'
 import React, { useEffect, useMemo, useState } from 'react'
-import { useDocsLocale } from '../../context/locale'
-import { routeToUrl, useLocalizedDocsData } from '../../data'
-import { dictionaries } from '../../i18n'
+import { routeToUrl, useDocsData } from '../../data'
+import { labels } from '../../labels'
 
 export default function SearchBar() {
-  const { locale } = useDocsLocale()
-  const { search } = useLocalizedDocsData()
-  const dictionary = dictionaries[locale].search
+  const { search } = useDocsData()
+  const dictionary = labels.search
   const location = useLocation()
   const [query, setQuery] = useState('')
-  const normalizedQuery = query.trim().toLocaleLowerCase(locale)
+  const normalizedQuery = query.trim().toLowerCase()
   const results = useMemo(() => {
     if (normalizedQuery.length < 2) {
       return []
     }
-    return search[locale]
+    return search
       .filter(entry =>
         `${entry.title} ${entry.description} ${entry.text}`
-          .toLocaleLowerCase(locale)
+          .toLowerCase()
           .includes(normalizedQuery)
       )
       .slice(0, 8)
-  }, [locale, normalizedQuery, search])
+  }, [normalizedQuery, search])
 
   useEffect(() => {
     setQuery('')

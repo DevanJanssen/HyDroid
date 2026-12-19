@@ -4,12 +4,9 @@
 import Link from '@docusaurus/Link'
 import useBaseUrl from '@docusaurus/useBaseUrl'
 import React from 'react'
-import { useDocsLocale } from '../../context/locale'
-import { dictionaries } from '../../i18n'
+import { labels } from '../../labels'
 
 export default function Footer() {
-  const { locale } = useDocsLocale()
-  const dictionary = dictionaries[locale]
   const docsUrl = useBaseUrl('/')
   const logoUrl = useBaseUrl('/img/hyprism-logo.svg')
 
@@ -23,7 +20,7 @@ export default function Footer() {
           rel="noreferrer"
         >
           <span>
-            {dictionary.footer.teamSite}
+            {labels.footer.teamSite}
             <span className="hyprism-accent">.</span>
           </span>
           <span className="hyprism-footer-arrow" aria-hidden="true">↗</span>
@@ -33,12 +30,12 @@ export default function Footer() {
             <img src={logoUrl} alt="" width="25" height="25" />
             <span>Hyprism Launcher</span>
           </Link>
-          <span className="hyprism-footer-meta">{dictionary.footer.license}</span>
-          <nav className="hyprism-footer-links" aria-label={dictionary.docsLabel}>
+          <span className="hyprism-footer-meta">{labels.footer.license}</span>
+          <nav className="hyprism-footer-links" aria-label={labels.docsLabel}>
             <a href="https://github.com/hyprismteam/Hyprism" target="_blank" rel="noreferrer">
-              {dictionary.footer.repository}
+              {labels.footer.repository}
             </a>
-            <a href="#main">{dictionary.footer.backToTop} ↑</a>
+            <a href="#main">{labels.footer.backToTop} ↑</a>
           </nav>
         </div>
       </div>

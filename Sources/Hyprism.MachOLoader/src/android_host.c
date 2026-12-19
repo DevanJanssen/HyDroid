@@ -9,6 +9,7 @@
 //   <files>/UserData/
 //   <files>/args.txt   optional extra arguments, one per line
 //   <files>/env.txt    optional NAME=value environment entries, one per line
+//   <files>/missing-functions.txt   written when the game calls a function the loader lacks
 
 #include <android/log.h>
 #include <limits.h>
@@ -101,6 +102,12 @@ int SDL_main(int argc, char *argv[])
         }
         fclose(env);
     }
+    // macOS functions the game called and the loader lacks, from this run only (see loader.c).
+    static char missing[PATH_MAX];
+    snprintf(missing, sizeof missing, "%s/missing-functions.txt", files);
+    unlink(missing);
+    setenv("MACHO_MISSING_LOG", missing, 0);
+
     // OpenAL Soft reads <files>/alsoft.conf (ALSOFT_CONF in env.txt picks another file). The default
     // one asks for plain stereo panning and a linear resampler instead of UHJ encoding and the spline
     // resampler, which cost a phone's CPU for a difference only good headphones reveal. Edit or delete

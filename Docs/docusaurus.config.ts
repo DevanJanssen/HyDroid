@@ -10,16 +10,6 @@ import repositoryLinks from './plugins/remark-repository-links'
 const configuredBasePath = process.env.PAGES_BASE_PATH || '/Hyprism/docs'
 const baseUrl = `/${configuredBasePath.replace(/^\/+|\/+$/g, '')}/`
 
-const localeBootstrapScript = `try {
-  const savedLocale = window.localStorage.getItem('hyprism-docs-locale')
-  const locale = savedLocale === 'en' || savedLocale === 'ru'
-    ? savedLocale
-    : window.navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en'
-  document.documentElement.dataset.docsLocale = locale
-  document.documentElement.dataset.docsReady = locale === 'en' ? 'true' : 'false'
-  document.documentElement.lang = locale
-} catch {}`
-
 const config: Config = {
   title: 'Hyprism Documentation',
   tagline: 'User and developer documentation for Hyprism Launcher',
@@ -30,7 +20,7 @@ const config: Config = {
   projectName: 'Hyprism Launcher',
   trailingSlash: true,
   onBrokenLinks: 'throw',
-  // Public routes render one of two MDX modules at runtime, so Docusaurus cannot statically match their TOC anchors
+  // Public routes render the MDX modules through a custom component, so Docusaurus cannot statically match their TOC anchors
   onBrokenAnchors: 'ignore',
   markdown: {
     hooks: {
@@ -45,11 +35,6 @@ const config: Config = {
     locales: ['en']
   },
   headTags: [
-    {
-      tagName: 'script',
-      attributes: {},
-      innerHTML: localeBootstrapScript
-    },
     {
       tagName: 'meta',
       attributes: {
@@ -91,19 +76,7 @@ const config: Config = {
         showLastUpdateTime: false
       }
     ],
-    [
-      '@docusaurus/plugin-content-docs',
-      {
-        id: 'source-ru',
-        path: 'content/ru',
-        routeBasePath: '__source/ru',
-        sidebarPath: false,
-        beforeDefaultRemarkPlugins: [[repositoryLinks, { repositoryRoot: path.resolve(__dirname, '..') }]],
-        showLastUpdateAuthor: false,
-        showLastUpdateTime: false
-      }
-    ],
-    './plugins/localized-docs/index.ts',
+    './plugins/docs-pages/index.ts',
     './plugins/seo/index.ts'
   ],
   themeConfig: {
@@ -128,12 +101,6 @@ const config: Config = {
         {
           type: 'search',
           position: 'right'
-        },
-        {
-          type: 'html',
-          value: '<span>EN / RU</span>',
-          position: 'right',
-          className: 'hyprism-language-switch-slot'
         },
         {
           href: 'https://github.com/hyprismteam/Hyprism',

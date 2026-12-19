@@ -65,7 +65,7 @@ public class Config
     public bool CloseAfterLaunch { get; set; } = false;
 
     /// <summary>
-    /// Current interface language code (e.g., "en-US", "ru-RU", "de-DE")
+    /// Current interface language code (e.g., "en-US")
     /// </summary>
     public string Language { get; set; } = "en-US";
 

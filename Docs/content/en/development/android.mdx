@@ -17,7 +17,7 @@ This guide builds the Android launcher and the game host, installs the game file
 | Android NDK | The newest installed NDK is used |
 | CMake, Ninja, and Git | For the host libraries |
 | A macOS or Linux host | The scripts read `ANDROID_HOME` and `ANDROID_NDK_HOME`, or use the default SDK location of the host. On Windows, run them in WSL 2 |
-| An arm64 device | Tested on a Galaxy S23 (Snapdragon 8 Gen 2, Adreno 740, Android 16) |
+| An arm64 device with Android 11 or later | Tested on a Galaxy S23 (Snapdragon 8 Gen 2, Adreno 740, Android 16) |
 
 ## Launcher APK {/* #launcher-apk */}
 
@@ -114,7 +114,7 @@ The `run-as` commands need a debuggable app. The [game host APK](#game-host-apk)
 
 The loader logs the following diagnostics:
 
-- `UNIMPLEMENTED <symbol>` for an import without a shim.
+- `UNIMPLEMENTED <symbol>` for an import without a shim. The names from the last run are also in `missing-functions.txt` in the host's files directory.
 - `[signal] fault ...` with the image and offset of the faulting instruction and a frame pointer backtrace. When the .NET runtime decides a fault is not managed it restores the default action and the process exits without a tombstone, so this record is the only trace.
 - `[mem] ... failed` for failed memory calls and `[fs] ... missing` for files the client looks up and does not find.
 - `[dyld] dlopen(...)` and `dlsym(...) not found` for library loading.

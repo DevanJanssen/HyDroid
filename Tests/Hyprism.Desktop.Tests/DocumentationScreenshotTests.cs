@@ -54,14 +54,7 @@ public sealed class DocumentationScreenshotTests
 
         try
         {
-            await CaptureAsync(
-                Path.Combine(outputDirectory!, "en"),
-                mirrorDirectory,
-                "en-US");
-            await CaptureAsync(
-                Path.Combine(outputDirectory!, "ru"),
-                mirrorDirectory,
-                "ru-RU");
+            await CaptureAsync(Path.Combine(outputDirectory!, "en"), mirrorDirectory);
         }
         finally
         {
@@ -86,8 +79,7 @@ public sealed class DocumentationScreenshotTests
 
     private static async Task CaptureAsync(
         string outputDirectory,
-        string mirrorDirectory,
-        string language)
+        string mirrorDirectory)
     {
         Directory.CreateDirectory(outputDirectory);
         using var httpClient = new HttpClient();
@@ -141,8 +133,7 @@ public sealed class DocumentationScreenshotTests
         using var viewModel = MainWindowViewModelFactory.Create(
             httpClient,
             mirrorCatalog,
-            versions.Object,
-            language);
+            versions.Object);
         var window = new MainWindow
         {
             Width = WindowWidth,
@@ -163,7 +154,7 @@ public sealed class DocumentationScreenshotTests
 
         await CapturePageAsync("instances", "instances.png");
         var instancesView = window.GetVisualDescendants().OfType<InstancesView>().Single();
-        var localizer = new StringLocalizer(language);
+        var localizer = new StringLocalizer("en-US");
         var installedMods = new[]
         {
             new InstanceModItemViewModel("paths", "Better paths", "1.3.0", "Example author", true,
@@ -335,10 +326,10 @@ public sealed class DocumentationScreenshotTests
         dialogFrame.Save(Path.Combine(outputDirectory, "java-arguments.png"), PngBitmapEncoderOptions.Default);
 
         window.Close();
-        var instancePath = Path.Combine(mirrorDirectory, "instance-" + language);
+        var instancePath = Path.Combine(mirrorDirectory, "instance");
         Directory.CreateDirectory(instancePath);
         using (var worldsViewModel = MainWindowViewModelFactory.Create(
-                   httpClient, mirrorCatalog, versions.Object, language, instancePath: instancePath))
+                   httpClient, mirrorCatalog, versions.Object, instancePath: instancePath))
         {
             var worldsWindow = new MainWindow
             {
@@ -448,7 +439,7 @@ public sealed class DocumentationScreenshotTests
             worldsWindow.Close();
         }
         using (var emptyViewModel = MainWindowViewModelFactory.Create(
-                   httpClient, mirrorCatalog, versions.Object, language, emptyInstances: true))
+                   httpClient, mirrorCatalog, versions.Object, emptyInstances: true))
         {
             var emptyWindow = new MainWindow
             {
@@ -465,7 +456,7 @@ public sealed class DocumentationScreenshotTests
 
         versions.Setup(service => service.HasDownloadSources()).Returns(false);
         using (var emptyViewModel = MainWindowViewModelFactory.Create(
-                   httpClient, mirrorCatalog, versions.Object, language, emptyInstances: true))
+                   httpClient, mirrorCatalog, versions.Object, emptyInstances: true))
         {
             var emptyWindow = new MainWindow
             {
@@ -480,15 +471,15 @@ public sealed class DocumentationScreenshotTests
             emptyWindow.Close();
         }
 
-        CaptureSelectionControls(outputDirectory, language);
-        await CaptureOnboardingAsync(outputDirectory, language);
+        CaptureSelectionControls(outputDirectory);
+        await CaptureOnboardingAsync(outputDirectory);
     }
 
-    private static async Task CaptureOnboardingAsync(string outputDirectory, string language)
+    private static async Task CaptureOnboardingAsync(string outputDirectory)
     {
-        var localizer = new StringLocalizer(language);
+        var localizer = new StringLocalizer("en-US");
         var settingsStore = new Mock<IDesktopSettingsStore>();
-        settingsStore.SetupProperty(store => store.Language, language);
+        settingsStore.SetupProperty(store => store.Language, "en-US");
         var uriLauncher = new Mock<IExternalUriLauncher>();
         var profileRepository = new Mock<IProfileRepository>();
         profileRepository.Setup(repository => repository.GetProfiles()).Returns([]);
@@ -522,8 +513,6 @@ public sealed class DocumentationScreenshotTests
         }
 
         await ClickAndWaitAsync("WelcomeNextButton");
-        Capture(window, Path.Combine(outputDirectory, "onboarding-language.png"));
-        await ClickAndWaitAsync("LanguageNextButton");
         Capture(window, Path.Combine(outputDirectory, "onboarding-appearance.png"));
         await ClickAndWaitAsync("AppearanceNextButton");
         Capture(window, Path.Combine(outputDirectory, "onboarding-profile-choice.png"));
@@ -542,12 +531,11 @@ public sealed class DocumentationScreenshotTests
         window.Close();
     }
 
-    private static void CaptureSelectionControls(string outputDirectory, string language)
+    private static void CaptureSelectionControls(string outputDirectory)
     {
-        var isRussian = language.StartsWith("ru", StringComparison.OrdinalIgnoreCase);
         var selectionCheck = new CheckBox
         {
-            Content = isRussian ? "Показывать экспериментальные моды" : "Show experimental mods",
+            Content = "Show experimental mods",
             IsChecked = true
         };
         selectionCheck.Classes.Add("uiSelectionCheck");
@@ -555,17 +543,17 @@ public sealed class DocumentationScreenshotTests
 
         var disabledCheck = new CheckBox
         {
-            Content = isRussian ? "Недоступный параметр" : "Unavailable option",
+            Content = "Unavailable option",
             IsEnabled = false
         };
         disabledCheck.Classes.Add("uiSelectionCheck");
         disabledCheck.Classes.Add("row");
 
         var bundledRuntime = CreateSelectionRadio(
-            isRussian ? "Встроенная среда Java" : "Bundled Java runtime",
+            "Bundled Java runtime",
             selected: true);
         var customRuntime = CreateSelectionRadio(
-            isRussian ? "Своя среда Java" : "Custom Java runtime",
+            "Custom Java runtime",
             selected: false);
         var window = new Window
         {
@@ -583,7 +571,7 @@ public sealed class DocumentationScreenshotTests
                     {
                         new TextBlock
                         {
-                            Text = isRussian ? "Элементы выбора" : "Selection controls",
+                            Text = "Selection controls",
                             Classes = { "formLabel" },
                             FontSize = 17
                         },

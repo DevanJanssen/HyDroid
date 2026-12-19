@@ -222,7 +222,7 @@ public class HytaleActivity extends SDLActivity {
                 org.json.JSONObject chunk = json.optJSONObject("ChunkConfig");
                 if (chunk != null) {
                     chunk.remove("PregenerateRegion");
-                    Files.write(config.toPath(), json.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    ServerSetup.writeText(config, json.toString(2));
                     Log.i("HytaleHost", "removed a leftover pre-generation region from " + save.getName());
                 }
             } catch (Exception e) {

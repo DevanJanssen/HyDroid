@@ -12,7 +12,7 @@ SPDX-License-Identifier: GPL-3.0-only
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-android</TargetFramework>
-    <SupportedOSPlatformVersion>28</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion>30</SupportedOSPlatformVersion>
     <AssemblyName>Hyprism.Desktop</AssemblyName>
     <RootNamespace>Hyprism.Desktop</RootNamespace>
     <!-- One app for the launcher and the game: the game runs in its own process (:game) and keeps the

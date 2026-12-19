@@ -6,9 +6,8 @@ import { useLocation } from '@docusaurus/router'
 import useBaseUrl from '@docusaurus/useBaseUrl'
 import clsx from 'clsx'
 import React from 'react'
-import { useDocsLocale } from '../context/locale'
-import { routeToUrl, useLocalizedDocsData, type NavigationItem } from '../data'
-import { dictionaries } from '../i18n'
+import { routeToUrl, useDocsData, type NavigationItem } from '../data'
+import { labels } from '../labels'
 import { MaterialSymbol } from './MaterialSymbol'
 
 function containsRoute(item: NavigationItem, activeRoute: string): boolean {
@@ -63,20 +62,18 @@ function SidebarItem({ item, activeRoute, onNavigate }: Readonly<{
 }
 
 export function DocsSidebarNavigation({ onNavigate }: Readonly<{ onNavigate?: () => void }>) {
-  const { locale } = useDocsLocale()
-  const { navigation } = useLocalizedDocsData()
+  const { navigation } = useDocsData()
   const location = useLocation()
   const docsBaseUrl = useBaseUrl('/').replace(/\/$/, '')
   const activeRoute = location.pathname
     .replace(/\/$/, '')
     .replace(docsBaseUrl, '')
     .replace(/^\//, '')
-  const dictionary = dictionaries[locale]
 
   return (
-    <nav className="hyprism-docs-navigation" aria-label={dictionary.menu}>
+    <nav className="hyprism-docs-navigation" aria-label={labels.menu}>
       <ul>
-        {navigation[locale].map(item => (
+        {navigation.map(item => (
           <SidebarItem
             key={item.type === 'link' ? item.route : item.label}
             item={item}

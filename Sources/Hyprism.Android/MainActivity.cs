@@ -3,7 +3,6 @@
 
 using Android.App;
 using Android.Content.PM;
-using Android.OS;
 using Android.Views;
 using Avalonia.Android;
 
@@ -18,7 +17,10 @@ namespace Hyprism.Desktop.Android;
     // lives) would take the shared view, which Avalonia refuses.
     LaunchMode = LaunchMode.SingleTask,
     ScreenOrientation = ScreenOrientation.SensorLandscape,
-    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+    // Split screen, another display or a gamepad must not restart the window during a login.
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode |
+        ConfigChanges.SmallestScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.Density |
+        ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.Navigation)]
 public sealed class MainActivity : AvaloniaMainActivity
 {
     public override void OnWindowFocusChanged(bool hasFocus)
@@ -32,7 +34,7 @@ public sealed class MainActivity : AvaloniaMainActivity
     // moment on a swipe from the edge.
     private void HideSystemBars()
     {
-        if (Window is null || Build.VERSION.SdkInt < BuildVersionCodes.R)
+        if (Window is null)
             return;
         Window.SetDecorFitsSystemWindows(false);
         var controller = Window.InsetsController;

@@ -149,19 +149,19 @@ python3 Scripts/desktop_ui_inventory.py --output Build/ui-inventory.json
 
 The report lists AXAML style and template definitions, class selectors and uses, repeated screen colors and numeric literals, asset resource keys, binary asset formats, native image dimensions, declared image sizes, references, and SPDX identifiers found in files. Class matching is lexical, so dynamic class assignment and selector-only template parts remain review candidates rather than build failures. Review candidates before moving values into a token or deleting a class. The report does not block a build.
 
-`Assets/Icons/MaterialSymbols.axaml` records Apache-2.0 in its header. Brand dictionaries record their own SPDX identifiers or trademark terms. The report marks binary assets without license metadata in the asset file as unrecorded; check the source attribution before replacing or redistributing them. Vector geometry is colored by its consuming style when that style supplies a fill. Raster flags and illustrations retain their source colors. Instances and News use `RemoteBitmapLoader` for remote media. Profiles and Settings show initials when an avatar is unavailable.
+`Assets/Icons/MaterialSymbols.axaml` records Apache-2.0 in its header. Brand dictionaries record their own SPDX identifiers or trademark terms. The report marks binary assets without license metadata in the asset file as unrecorded; check the source attribution before replacing or redistributing them. Vector geometry is colored by its consuming style when that style supplies a fill. Raster illustrations retain their source colors. Instances and News use `RemoteBitmapLoader` for remote media. Profiles and Settings show initials when an avatar is unavailable.
 
 ### Rendered component examples
 
-The deterministic screenshot test captures the shared selection states in English and Russian. The instance creation image shows the wizard shell and version picker. The Java view shows the radio option composition, and the Java argument image shows the shared modal form.
+The deterministic screenshot test captures the shared selection states. The instance creation image shows the wizard shell and version picker. The Java view shows the radio option composition, and the Java argument image shows the shared modal form.
 
-| Contract | English | Russian |
-| --- | --- | --- |
-| Checkbox and radio states | [![Selected, disabled, and keyboard-focused selection controls](../../../static/img/user/en/selection-controls.png)](../../../static/img/user/en/selection-controls.png) | [![Выбранные, отключенные и сфокусированные элементы выбора](../../../static/img/user/ru/selection-controls.png)](../../../static/img/user/ru/selection-controls.png) |
-| Instance creation wizard | [![Instance creation wizard with a version selected](../../../static/img/user/en/instances-creator.png)](../../../static/img/user/en/instances-creator.png) | [![Мастер создания экземпляра с выбранной версией](../../../static/img/user/ru/instances-creator.png)](../../../static/img/user/ru/instances-creator.png) |
-| Settings form rows and radio options | [![Java settings rows and runtime options](../../../static/img/user/en/settings-java.png)](../../../static/img/user/en/settings-java.png) | [![Строки настроек Java и варианты среды](../../../static/img/user/ru/settings-java.png)](../../../static/img/user/ru/settings-java.png) |
-| Modal form | [![Java argument modal form](../../../static/img/user/en/java-arguments.png)](../../../static/img/user/en/java-arguments.png) | [![Модальная форма аргументов Java](../../../static/img/user/ru/java-arguments.png)](../../../static/img/user/ru/java-arguments.png) |
-| Manager rail | [![Instances manager rail and selected detail](../../../static/img/user/en/instances.png)](../../../static/img/user/en/instances.png) | [![Рейка Instances и выбранная деталь](../../../static/img/user/ru/instances.png)](../../../static/img/user/ru/instances.png) |
+| Contract | Screenshot |
+| --- | --- |
+| Checkbox and radio states | [![Selected, disabled, and keyboard-focused selection controls](../../../static/img/user/en/selection-controls.png)](../../../static/img/user/en/selection-controls.png) |
+| Instance creation wizard | [![Instance creation wizard with a version selected](../../../static/img/user/en/instances-creator.png)](../../../static/img/user/en/instances-creator.png) |
+| Settings form rows and radio options | [![Java settings rows and runtime options](../../../static/img/user/en/settings-java.png)](../../../static/img/user/en/settings-java.png) |
+| Modal form | [![Java argument modal form](../../../static/img/user/en/java-arguments.png)](../../../static/img/user/en/java-arguments.png) |
+| Manager rail | [![Instances manager rail and selected detail](../../../static/img/user/en/instances.png)](../../../static/img/user/en/instances.png) |
 
 ## Placement rules
 
@@ -250,7 +250,7 @@ Every interactive shared component should account for the states that apply to i
 | Disabled | Contrast and cursor communicate unavailable action |
 | Selected | Selection survives pointer movement and compact layouts |
 | Loading | Progress replaces or accompanies the action without changing its meaning |
-| Success, warning, error | Status uses semantic brushes and localized text |
+| Success, warning, error | Status uses semantic brushes and text |
 | Empty | The user sees what is absent and the next useful action |
 
 Do not use animation as the only state signal. Keep transitions on render properties when a layout property would cause remeasure or scroll changes.
@@ -276,10 +276,10 @@ Views keep `x:DataType` and use compiled bindings. A view may contain layout and
 
 When adding a responsive state, review the wide and compact layouts together.
 
-- Keep the same command and localization contract.
+- Keep the same command and text contract.
 - Preserve keyboard focus or provide a deterministic focus target after navigation.
 - Keep destructive actions available through the compact action surface.
-- Test long localized labels and narrow widths.
+- Test long labels and narrow widths.
 - Avoid duplicating a second state machine in code-behind.
 
 ## Tests and review gates
@@ -288,6 +288,6 @@ UI changes require a Desktop build and the relevant headless tests. Reusable con
 
 Useful existing test locations include `Tests/Hyprism.Desktop.Tests/NoteCardTests.cs`, `OverlayModalAnimationTests.cs`, `MainWindowRenderTests.cs`, and `InstanceSectionRenderTests.cs`.
 
-Before merging a UI change, verify the resource path, the owner dictionary, the state matrix, English and Russian strings, keyboard behavior, compact layout, and the rendered result.
+Before merging a UI change, verify the resource path, the owner dictionary, the state matrix, the visible text, keyboard behavior, compact layout, and the rendered result.
 
 The higher-level composition rules remain in [Desktop architecture](/architecture/desktop).

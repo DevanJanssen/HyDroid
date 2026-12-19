@@ -5,6 +5,7 @@ using Android.App;
 using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
+using Hyprism.Core.Application.Progress;
 using Hyprism.Core.Game.Launch;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -41,11 +42,13 @@ public class MainApplication : AvaloniaAndroidApplication<App>
         };
         Hyprism.Core.Game.Patching.ButlerClient.BundledButlerPath =
             System.IO.Path.Combine(ApplicationInfo!.NativeLibraryDir!, "libpwrapply.so");
+        Hyprism.Core.Accounts.HytaleAuthenticator.KeepRunning = KeepAlive.BeginLogin;
         AndroidGameHost.EnsureHostInstance();
         LauncherStartup.Initialize(services =>
         {
             services.AddSingleton<ILocalNodeServiceFactory, UnsupportedLocalNodeServiceFactory>();
             services.AddSingleton<IExternalGameHost, AndroidGameHost>();
+            services.AddSingleton<IProgressReporter, BackgroundInstallReporter>();
         });
         return base.CustomizeAppBuilder(builder);
     }

@@ -6,10 +6,6 @@ import matter from 'gray-matter'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
-const locales = ['en', 'ru'] as const
-
-type Locale = (typeof locales)[number]
-
 type Page = Readonly<{
   description: string
   position: number
@@ -33,10 +29,10 @@ type NavigationItem =
       items: NavigationItem[]
     }>
 
-type LocalizedDocsContent = Readonly<{
-  navigation: Record<Locale, NavigationItem[]>
-  pages: Record<Locale, Record<string, Page>>
-  search: Record<Locale, SearchEntry[]>
+type DocsContent = Readonly<{
+  navigation: NavigationItem[]
+  pages: Record<string, Page>
+  search: SearchEntry[]
 }>
 
 type SearchEntry = Readonly<{
@@ -213,61 +209,23 @@ async function buildNavigation(
   return sortNavigation(items)
 }
 
-function assertParity(pages: Record<Locale, Record<string, Page>>): void {
-  const englishRoutes = new Set(Object.keys(pages.en))
-  const russianRoutes = new Set(Object.keys(pages.ru))
-  const missingRussian = [...englishRoutes].filter(route => !pages.ru[route])
-  const missingEnglish = [...russianRoutes].filter(route => !pages.en[route])
-
-  if (missingRussian.length > 0 || missingEnglish.length > 0) {
-    const errors = [
-      ...missingRussian.map(route => `Russian page is missing for route ${JSON.stringify(route)}`),
-      ...missingEnglish.map(route => `English page is missing for route ${JSON.stringify(route)}`)
-    ]
-    throw new Error(errors.join('\n'))
-  }
-}
-
 function publicRoute(route: string): string {
   return route ? `/${route}/` : '/'
 }
 
-export default async function localizedDocsPlugin(
+export default async function docsPlugin(
   context: LoadContext
-): Promise<Plugin<LocalizedDocsContent>> {
-  const contentRoot = path.join(context.siteDir, 'content')
+): Promise<Plugin<DocsContent>> {
+  const contentRoot = path.join(context.siteDir, 'content', 'en')
 
   return {
-    name: 'hyprism-localized-docs',
+    name: 'hyprism-docs',
     getPathsToWatch() {
-      return locales.map(locale => path.join(contentRoot, locale, '**', '*.{md,mdx,ts}'))
+      return [path.join(contentRoot, '**', '*.{md,mdx,ts}')]
     },
     async loadContent() {
-      const collected = await Promise.all(
-        locales.map(async locale => {
-          const contentPath = path.join(contentRoot, locale)
-          const result = await collectPages(contentPath)
-          return {
-            locale,
-            ...result,
-            navigation: await buildNavigation(contentPath, contentPath, result.pages)
-          }
-        })
-      )
-      const pages = Object.fromEntries(
-        collected.map(result => [result.locale, result.pages])
-      ) as Record<Locale, Record<string, Page>>
-      assertParity(pages)
-
-      return {
-        pages,
-        navigation: Object.fromEntries(
-          collected.map(result => [result.locale, result.navigation])
-        ) as Record<Locale, NavigationItem[]>,
-        search: Object.fromEntries(
-          collected.map(result => [result.locale, result.search])
-        ) as Record<Locale, SearchEntry[]>
-      }
+      const { pages, search } = await collectPages(contentRoot)
+      return { pages, search, navigation: await buildNavigation(contentRoot, contentRoot, pages) }
     },
     async contentLoaded({ content, actions }) {
       actions.setGlobalData({
@@ -275,14 +233,13 @@ export default async function localizedDocsPlugin(
         search: content.search
       })
 
-      for (const route of Object.keys(content.pages.en)) {
+      for (const route of Object.keys(content.pages)) {
         actions.addRoute({
           path: `${context.baseUrl.replace(/\/$/, '')}${publicRoute(route)}`,
           exact: true,
-          component: '@site/src/components/LocalizedDocPage',
+          component: '@site/src/components/DocPage',
           modules: {
-            en: content.pages.en[route].source,
-            ru: content.pages.ru[route].source
+            page: content.pages[route].source
           },
           props: {
             pageKey: route

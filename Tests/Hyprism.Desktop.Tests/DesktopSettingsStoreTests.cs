@@ -26,9 +26,9 @@ public sealed class DesktopSettingsStoreTests : IDisposable
     [Fact]
     public void Language_PersistsSupportedPreference()
     {
-        _settings.Language = "ru-RU";
+        _settings.Language = "xx-XX";
 
-        Assert.Equal("ru-RU", _config.Configuration.Language);
+        Assert.Equal("xx-XX", _config.Configuration.Language);
     }
 
     [Fact]

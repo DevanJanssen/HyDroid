@@ -18,6 +18,7 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -193,33 +194,44 @@ final class ServerSetup {
 
     /**
      * Copies HytaleServer.jar with the changes that let it run on Android arm64, the same ones as
-     * server/patch-server-jar.py: ZstdNative and QuicheNative accept Linux only on amd64 and then
-     * extract native/linux-x64/*.so from the jar, so their "amd64" constant becomes "aarch64" and
-     * those two entries become Android arm64 builds; the server calls Netty's
+     * server/patch-server-jar.py: ZstdNative and QuicheNative extract native/linux-arm64/*.so from the
+     * jar, glibc builds that become Android ones. Servers before 0.8.2 accept Linux only on amd64 and
+     * extract native/linux-x64/*.so, so there those entries are replaced and the "amd64" constant of
+     * the two classes becomes "aarch64". The server calls Netty's
      * Quic.ensureAvailability(), whose native library exists only for glibc and is not used with the
      * QUICHE transport, so that method returns at once; and the per-system metrics sample once a second.
      * A jar already patched this way (an install made before this app did it) is copied as it is.
      */
     static void patchJar(File in, File out, byte[] zstd, byte[] quiche) throws IOException {
         Map<String, byte[]> natives = new HashMap<>();
-        natives.put("native/linux-x64/libzstd.so", zstd);
-        natives.put("native/linux-x64/libquiche.so", quiche);
-        Set<String> done = new HashSet<>();
+        Set<String> missing = new HashSet<>();
         try (ZipFile zip = new ZipFile(in);
              ZipOutputStream zout = new ZipOutputStream(new java.io.BufferedOutputStream(new FileOutputStream(out), 1 << 16))) {
             zout.setLevel(Deflater.BEST_SPEED);
+            boolean arm64 = zip.getEntry("native/linux-arm64/libquiche.so") != null;
+            String folder = arm64 ? "native/linux-arm64/" : "native/linux-x64/";
+            natives.put(folder + "libzstd.so", zstd);
+            natives.put(folder + "libquiche.so", quiche);
+            missing.addAll(natives.keySet());
+            if (!arm64)
+                missing.addAll(Arrays.asList(ZSTD_CLASS, QUICHE_CLASS));
             java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
             byte[] buffer = new byte[1 << 16];
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
                 String name = entry.getName();
                 byte[] data = null;
-                if (name.equals(ZSTD_CLASS) || name.equals(QUICHE_CLASS)) {
+                if (!arm64 && (name.equals(ZSTD_CLASS) || name.equals(QUICHE_CLASS))) {
                     data = rewriteUtf8(read(zip, entry), "amd64", "aarch64");
                 } else if (name.endsWith(QUIC_CLASS_SUFFIX)) {
                     data = emptyVoidMethod(read(zip, entry), "ensureAvailability");
                 } else if (name.equals(STORE_CLASS)) {
-                    data = rewriteLong(read(zip, entry), 33333333L, 1000000000L);
+                    try {
+                        data = rewriteLong(read(zip, entry), 33333333L, 1000000000L);
+                    } catch (IOException e) {
+                        // Only saves memory; the server runs without it.
+                        Log.w(TAG, "metrics not slowed down: " + e.getMessage());
+                    }
                 } else if (natives.containsKey(name)) {
                     data = natives.get(name);
                 }
@@ -228,7 +240,7 @@ final class ServerSetup {
                 zout.putNextEntry(copy);
                 if (data != null) {
                     zout.write(data);
-                    done.add(name);
+                    missing.remove(name);
                 } else if (!entry.isDirectory()) {
                     try (InputStream is = zip.getInputStream(entry)) {
                         for (int n; (n = is.read(buffer)) > 0; )
@@ -238,9 +250,6 @@ final class ServerSetup {
                 zout.closeEntry();
             }
         }
-        Set<String> missing = new HashSet<>(Arrays.asList(ZSTD_CLASS, QUICHE_CLASS, STORE_CLASS));
-        missing.addAll(natives.keySet());
-        missing.removeAll(done);
         if (!missing.isEmpty()) {
             out.delete();
             throw new IOException("server jar entries not found: " + missing);
@@ -420,9 +429,15 @@ final class ServerSetup {
         }
     }
 
-    private static void writeText(File file, String text) throws IOException {
+    /** Replaces the file in one step, so an app killed halfway leaves the old text and not half of the new. */
+    static void writeText(File file, String text) throws IOException {
         file.getParentFile().mkdirs();
-        Files.write(file.toPath(), (text.endsWith("\n") ? text : text + "\n").getBytes(StandardCharsets.UTF_8));
+        File tmp = new File(file.getPath() + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write((text.endsWith("\n") ? text : text + "\n").getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        }
+        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE);
     }
 
     private static void deleteTree(File file) {

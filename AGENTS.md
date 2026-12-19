@@ -27,13 +27,13 @@ Update documentation whenever a change affects behavior, features, public contra
 
 | Change | Documentation to review |
 | --- | --- |
-| Launcher UI or user workflow | `Docs/content/en/user-guide/` and `Docs/content/ru/user-guide/` |
-| Installation or first launch | `Docs/content/*/getting-started/` |
-| Project boundaries or runtime flow | `Docs/content/*/architecture/` |
-| Public Core contract, configuration, Local Node, or mirror schema | `Docs/content/*/reference/` |
-| Build, test, localization, packaging, or release workflow | `Docs/content/*/development/` |
+| Launcher UI or user workflow | `Docs/content/en/user-guide/` |
+| Installation or first launch | `Docs/content/en/getting-started/` |
+| Project boundaries or runtime flow | `Docs/content/en/architecture/` |
+| Public Core contract, configuration, Local Node, or mirror schema | `Docs/content/en/reference/` |
+| Build, test, launcher text, packaging, or release workflow | `Docs/content/en/development/` |
 
-English pages live under `Docs/content/en/` and Russian pages under `Docs/content/ru/`. Keep their routes, structure, facts, links, examples, and screenshots aligned.
+The launcher and its documentation are English only. Pages live under `Docs/content/en/`.
 
 ## Write for the page audience
 
@@ -80,7 +80,6 @@ Technical documentation must explain the maintained system rather than narrate i
 - Use PNG screenshots captured from the current Avalonia UI, including headless render tests when they represent the real views.
 - Keep original pixels and do not convert screenshots to lossy formats.
 - Capture deterministic sample data without personal accounts, tokens, or local paths.
-- Provide localized English and Russian screenshots when visible text is important to the instructions.
 - Crop to the relevant control only when the surrounding screen adds no useful context.
 - Give every image specific alternative text and remove an image when it no longer helps complete the task.
 - Regenerate documentation screenshots after a visible UI change by following the command in the documentation-site guide.
@@ -100,7 +99,7 @@ Also run the relevant .NET tests when documentation examples or screenshots depe
 
 Before opening a pull request, verify the following.
 
-- [ ] English and Russian pages describe the same current behavior.
+- [ ] Pages describe the current behavior.
 - [ ] Internal and external links point to the intended destination.
 - [ ] Every code block has syntax highlighting metadata.
 - [ ] User pages contain tasks and outcomes, not implementation trivia.

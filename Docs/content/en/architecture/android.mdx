@@ -22,6 +22,10 @@ This page describes the maintained design. The build steps are in the [Android d
 
 The launcher keeps `Hyprism.Desktop` as its assembly name so `avares://Hyprism.Desktop/` resources and the `Hyprism.Desktop.Localization.Resources` names resolve without changes. The window content lives in `MainView`, which `MainWindow` hosts on desktop and the Android activity shows directly.
 
+While the game installs or a login waits for the browser, `KeepAlive` runs the foreground service `KeepAliveService`, so Android keeps the launcher, the processor, and Wi-Fi awake when the screen is off or another app is open. `BackgroundInstallReporter` reports the installation progress for its notification, and `HytaleAuthenticator.KeepRunning` covers the login. Without the service Android freezes or ends the launcher, and the browser cannot reach its callback on `127.0.0.1`.
+
+Before the local server starts, `ServerSetup` makes a copy of `HytaleServer.jar` with Android builds of its Zstandard and QUICHE libraries. Servers from 0.8.2 load them from `native/linux-arm64`. Older servers support Linux only on x64, so the copy also changes their processor check.
+
 ## Launch flow {/* #launch-flow */}
 
 1. The launcher authenticates the selected official profile with the same Core services as desktop.
@@ -42,6 +46,7 @@ The game files live in the host's external files directory, laid out like the ma
 <files>/MG/                 MobileGlues configuration, cache and log
 <files>/env.txt             optional NAME=value lines
 <files>/args.txt            optional extra client arguments
+<files>/missing-functions.txt   functions the loader lacks, from the last run
 ```
 
 ## Mach-O loader {/* #mach-o-loader */}

@@ -3,21 +3,6 @@
 
 import Head from '@docusaurus/Head'
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext'
-import type { Locale } from '../i18n'
-
-const localeMeta: Record<Locale, Readonly<{
-  language: string
-  ogLocale: string
-}>> = {
-  en: {
-    language: 'English',
-    ogLocale: 'en_US'
-  },
-  ru: {
-    language: 'Russian',
-    ogLocale: 'ru_RU'
-  }
-}
 
 function siteBaseUrl(siteUrl: string, baseUrl: string): URL {
   return new URL(baseUrl, siteUrl)
@@ -50,16 +35,14 @@ type Props = Readonly<{
   title: string
   description?: string
   canonicalPath: string
-  locale: Locale
   isHome: boolean
 }>
 
-export default function SeoHead({ title, description, canonicalPath, locale, isHome }: Props) {
+export default function SeoHead({ title, description, canonicalPath, isHome }: Props) {
   const { siteConfig } = useDocusaurusContext()
   const base = siteBaseUrl(siteConfig.url, siteConfig.baseUrl)
   const canonical = canonicalUrl(siteConfig.url, siteConfig.baseUrl, canonicalPath)
   const image = new URL('img/hyprism-logo.svg', base).toString()
-  const meta = localeMeta[locale]
   const fullTitle = isHome ? title : `${title} | Hyprism`
   const pageKeywords = keywords(title, description)
 
@@ -70,7 +53,7 @@ export default function SeoHead({ title, description, canonicalPath, locale, isH
         name: title,
         description,
         url: canonical,
-        inLanguage: locale,
+        inLanguage: 'en',
         publisher: {
           '@type': 'Organization',
           name: 'Hyprism Team',
@@ -85,7 +68,7 @@ export default function SeoHead({ title, description, canonicalPath, locale, isH
         name: title,
         description,
         url: canonical,
-        inLanguage: locale,
+        inLanguage: 'en',
         mainEntityOfPage: {
           '@type': 'WebPage',
           '@id': canonical
@@ -115,7 +98,7 @@ export default function SeoHead({ title, description, canonicalPath, locale, isH
       <meta name="author" content="Hyprism Team" />
       <meta name="keywords" content={pageKeywords} />
       <meta name="robots" content="index, follow" />
-      <meta name="language" content={meta.language} />
+      <meta name="language" content="English" />
       <meta name="generator" content="Docusaurus" />
       <link rel="canonical" href={canonical} />
 
@@ -124,7 +107,7 @@ export default function SeoHead({ title, description, canonicalPath, locale, isH
       <meta property="og:title" content={fullTitle} />
       {description && <meta property="og:description" content={description} />}
       <meta property="og:site_name" content="Hyprism Documentation" />
-      <meta property="og:locale" content={meta.ogLocale} />
+      <meta property="og:locale" content="en_US" />
       <meta property="og:image" content={image} />
       <meta property="og:image:alt" content="Hyprism Launcher logo" />
 

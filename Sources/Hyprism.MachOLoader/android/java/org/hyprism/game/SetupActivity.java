@@ -109,7 +109,7 @@ public class SetupActivity extends Activity {
             if (wanted == current)
                 return;
             json = m.replaceFirst("$1" + wanted);
-            java.nio.file.Files.write(settings.toPath(), json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            ServerSetup.writeText(settings, json);
             Log.i("HytaleSetup", "render scale " + current + "% -> " + wanted + "%");
         } catch (Exception e) {
             Log.w("HytaleSetup", "could not set the render scale: " + e);

@@ -26,7 +26,7 @@ HyDroid runs the official macOS arm64 version of Hytale directly on your device'
 
 ## Requirements
 
-- An ARM64 Android device. The original project was tested on a Galaxy S23.
+- An ARM64 device with Android 11 or later. The original project was tested on a Galaxy S23.
 - A Hytale account.
 - About 6.5 GB of free storage while installing.
 
@@ -34,7 +34,7 @@ HyDroid runs the official macOS arm64 version of Hytale directly on your device'
 
 1. Download the APK from [Releases](https://github.com/DevanJanssen/HyDroid/releases) and install it.
 2. Open **Hytale**, go to **Profiles**, choose **Create New Profile** and sign in.
-3. Open **Instances**, select **Hytale** and tap **Install**.
+3. Open **Instances**, select **Hytale** and tap **Install**. You can turn the screen off or use other apps while it installs.
 4. Tap **Launch**. The first start takes a little longer.
 
 To get updates automatically, add `https://github.com/DevanJanssen/HyDroid` to [Obtainium](https://github.com/ImranR98/Obtainium).

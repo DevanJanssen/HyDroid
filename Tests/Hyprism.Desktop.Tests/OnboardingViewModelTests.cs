@@ -54,13 +54,7 @@ public sealed class OnboardingViewModelTests
                 $"{expectedStep} step to finish opening");
         }
 
-        await ClickAndWaitAsync("WelcomeNextButton", OnboardingStep.Language, "LanguageContent");
-        Assert.Equal(OnboardingStep.Language, onboarding.Step);
-        var languagePicker = view.GetVisualDescendants().OfType<SettingsLanguagePickerView>().Single();
-        Assert.True(languagePicker.IsEffectivelyVisible);
-        Assert.False(languagePicker.FindControl<TextBlock>("LanguagePickerHeading")!.IsEffectivelyVisible);
-
-        await ClickAndWaitAsync("LanguageNextButton", OnboardingStep.Appearance, "AppearanceContent");
+        await ClickAndWaitAsync("WelcomeNextButton", OnboardingStep.Appearance, "AppearanceContent");
         Assert.Equal(OnboardingStep.Appearance, onboarding.Step);
         var appearancePicker = view.GetVisualDescendants().OfType<SettingsAppearancePickerView>().Single();
         Assert.True(appearancePicker.IsEffectivelyVisible);
@@ -120,8 +114,6 @@ public sealed class OnboardingViewModelTests
             settingsStore.Object, settings, profiles, versions.Object, localizer, () => { });
 
         Assert.Equal(OnboardingStep.Welcome, onboarding.Step);
-        onboarding.NextCommand.Execute(null);
-        Assert.Equal(OnboardingStep.Language, onboarding.Step);
         onboarding.NextCommand.Execute(null);
         Assert.Equal(OnboardingStep.Appearance, onboarding.Step);
         onboarding.NextCommand.Execute(null);

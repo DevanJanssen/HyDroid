@@ -8,7 +8,7 @@ export default {
   android: 'Android',
   testing: 'Testing',
   'avalonia-performance': 'Avalonia performance',
-  localization: 'Localization',
+  localization: 'Launcher text',
   'coding-style': 'Coding style',
   contributing: 'Contributing',
   documentation: 'Documentation site'

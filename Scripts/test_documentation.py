@@ -16,7 +16,7 @@ class DocumentationChecksTests(unittest.TestCase):
         self.directory = TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        self.content = self.root / "Docs/content"
+        self.content = self.root / "Docs/content/en"
         self.patches = patch.multiple(checks, ROOT=self.root, CONTENT=self.content)
         self.patches.start()
         self.addCleanup(self.patches.stop)
@@ -28,7 +28,7 @@ class DocumentationChecksTests(unittest.TestCase):
         return path
 
     def prose_errors(self, text):
-        path = self.page("en/index.mdx", text)
+        path = self.page("index.mdx", text)
         with patch.object(checks, "PROSE_FILES", [path]):
             return checks.check_prose()
 
@@ -42,7 +42,7 @@ class DocumentationChecksTests(unittest.TestCase):
 
     def test_examples_do_not_trigger_prose_or_link_checks(self):
         self.assertFalse(self.prose_errors("```text\nA sentence.\n```"))
-        self.page("en/index.mdx", "```md\n[Example](/docs/missing)\n![Example](missing.png)\n```")
+        self.page("index.mdx", "```md\n[Example](/docs/missing)\n![Example](missing.png)\n```")
         self.assertFalse(checks.check_links())
         self.assertFalse(checks.check_images())
 
@@ -54,26 +54,20 @@ class DocumentationChecksTests(unittest.TestCase):
         self.assertTrue(self.prose_errors("Do not use an em dash — here."))
         self.assertTrue(self.prose_errors("Do not use an en dash – here."))
 
-    def test_bilingual_anchors_are_checked_in_each_locale(self):
-        self.page("en/index.mdx", "[Settings](/settings#downloads)")
-        self.page("en/settings.mdx", "## Downloads {/* #downloads */}")
-        self.page("ru/index.mdx", "[Настройки](/settings#downloads)")
-        self.page("ru/settings.mdx", "## Загрузки")
+    def test_anchors_are_checked(self):
+        self.page("index.mdx", "[Settings](/settings#downloads)")
+        self.page("settings.mdx", "## Downloads")
         self.assertEqual(len(checks.check_links()), 1)
-        self.page("ru/settings.mdx", "## Загрузки {/* #downloads */}")
+        self.page("settings.mdx", "## Downloads {/* #downloads */}")
         self.assertFalse(checks.check_links())
 
     def test_missing_routes_and_repository_targets(self):
-        self.page("en/index.mdx", "[Guide](/missing)\n[Source](../../../missing.cs)")
+        self.page("index.mdx", "[Guide](/missing)\n[Source](../../../missing.cs)")
         self.assertEqual(len(checks.check_links()), 2)
 
     def test_images_need_alternative_text_and_existing_files(self):
-        self.page("en/index.mdx", "![](missing.png)")
+        self.page("index.mdx", "![](missing.png)")
         self.assertEqual(len(checks.check_images()), 2)
-
-    def test_missing_translation_is_reported(self):
-        self.page("en/index.mdx", "# Home")
-        self.assertEqual(len(checks.check_language_parity()), 1)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,6 @@ namespace Hyprism.Desktop.Shell;
 public enum OnboardingStep
 {
     Welcome,
-    Language,
     Appearance,
     Account,
     Official,
@@ -57,7 +56,6 @@ public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
     public ProfilesViewModel Profiles { get; }
 
     public bool IsWelcome => Step == OnboardingStep.Welcome;
-    public bool IsLanguage => Step == OnboardingStep.Language;
     public bool IsAppearance => Step == OnboardingStep.Appearance;
     public bool IsAccount => Step == OnboardingStep.Account;
     public bool IsOfficial => Step == OnboardingStep.Official;
@@ -68,8 +66,7 @@ public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
     public bool ShouldShowDownloadWarning => _versions is null || _versions.EnabledMirrorCount <= 0;
     public OnboardingStep PreviousStep => Step switch
     {
-        OnboardingStep.Language => OnboardingStep.Welcome,
-        OnboardingStep.Appearance => OnboardingStep.Language,
+        OnboardingStep.Appearance => OnboardingStep.Welcome,
         OnboardingStep.Account => OnboardingStep.Appearance,
         OnboardingStep.Official or OnboardingStep.DownloadWarning => OnboardingStep.Account,
         OnboardingStep.OfflineName => _offlineWarningShown
@@ -80,8 +77,6 @@ public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
 
     public string WelcomeTitle => _localizer["onboarding.welcome"];
     public string WelcomeDescription => _localizer["onboarding.letsSetUp"];
-    public string LanguageTitle => _localizer["onboarding.chooseLanguage"];
-    public string LanguageDescription => _localizer["onboarding.selectLanguageHint"];
     public string AppearanceTitle => _localizer["onboarding.customizeAppearance"];
     public string AppearanceDescription => _localizer["onboarding.appearanceDescription"];
     public string AccountTitle => _localizer["onboarding.accountChoice.title"];
@@ -104,7 +99,6 @@ public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
     partial void OnStepChanged(OnboardingStep value)
     {
         OnPropertyChanged(nameof(IsWelcome));
-        OnPropertyChanged(nameof(IsLanguage));
         OnPropertyChanged(nameof(IsAppearance));
         OnPropertyChanged(nameof(IsAccount));
         OnPropertyChanged(nameof(IsOfficial));
@@ -119,8 +113,7 @@ public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
     {
         Step = Step switch
         {
-            OnboardingStep.Welcome => OnboardingStep.Language,
-            OnboardingStep.Language => OnboardingStep.Appearance,
+            OnboardingStep.Welcome => OnboardingStep.Appearance,
             OnboardingStep.Appearance => OnboardingStep.Account,
             _ => Step
         };
@@ -193,8 +186,6 @@ public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(WelcomeTitle));
         OnPropertyChanged(nameof(WelcomeDescription));
-        OnPropertyChanged(nameof(LanguageTitle));
-        OnPropertyChanged(nameof(LanguageDescription));
         OnPropertyChanged(nameof(AppearanceTitle));
         OnPropertyChanged(nameof(AppearanceDescription));
         OnPropertyChanged(nameof(AccountTitle));

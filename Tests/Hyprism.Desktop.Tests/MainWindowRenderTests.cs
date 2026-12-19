@@ -742,21 +742,12 @@ public sealed class MainWindowRenderTests
         Assert.False(compactIdleContent.IsAnimating(Visual.OpacityProperty));
         Assert.Equal(170, compactPrimaryAction.Width);
         var compactIdleLabel = Assert.Single(compactIdleContent.Children.OfType<TextBlock>());
-        foreach (var language in localizer.AvailableLanguages.Keys)
-        {
-            localizer.SetLanguage(language);
-            viewModel.RefreshLocalization();
-            Dispatcher.UIThread.RunJobs();
-            compactIdleLabel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Assert.Equal(viewModel.ActivationLabel, compactIdleLabel.Text);
-            Assert.True(compactPrimaryAction.Bounds.Width >=
-                        compactIdleLabel.DesiredSize.Width + 16 + compactIdleContent.Spacing +
-                        compactPrimaryAction.Padding.Left + compactPrimaryAction.Padding.Right,
-                $"Compact profile action clips its {language} label.");
-        }
-        Assert.True(localizer.SetLanguage("en-US"));
-        viewModel.RefreshLocalization();
-        Dispatcher.UIThread.RunJobs();
+        compactIdleLabel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Assert.Equal(viewModel.ActivationLabel, compactIdleLabel.Text);
+        Assert.True(compactPrimaryAction.Bounds.Width >=
+                    compactIdleLabel.DesiredSize.Width + 16 + compactIdleContent.Spacing +
+                    compactPrimaryAction.Padding.Left + compactPrimaryAction.Padding.Right,
+            "Compact profile action clips its label.");
 
         viewModel.SelectProfileCommand.Execute(viewModel.Profiles[0]);
         Dispatcher.UIThread.RunJobs();
@@ -1617,7 +1608,7 @@ public sealed class MainWindowRenderTests
     }
 
     [AvaloniaFact]
-    public async Task CompactInstallActionFitsLocalizedLabel()
+    public async Task CompactInstallActionFitsLabel()
     {
         var instances = new Mock<IInstanceRepository>();
         var instance = new InstanceInfo
@@ -1634,7 +1625,7 @@ public sealed class MainWindowRenderTests
             .Returns("/tmp/hyprism-compact-install");
         instances.Setup(service => service.IsClientPresent(It.IsAny<string>())).Returns(false);
 
-        var localizer = new StringLocalizer("ru-RU");
+        var localizer = new StringLocalizer("en-US");
         using var viewModel = await Task.Run(() => new MainWindowViewModel(
             instances.Object,
             new Mock<IProfileManager>().Object,
@@ -1681,18 +1672,12 @@ public sealed class MainWindowRenderTests
         if (!string.IsNullOrWhiteSpace(previewPath))
             window.CaptureRenderedFrame()!.Save(previewPath, PngBitmapEncoderOptions.Default);
 
-        foreach (var language in localizer.AvailableLanguages.Keys)
-        {
-            localizer.SetLanguage(language);
-            viewModel.Instances.RefreshLocalization();
-            Dispatcher.UIThread.RunJobs();
-            label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Assert.Equal(viewModel.Instances.ManagedInstanceInstallLabel, label.Text);
-            Assert.True(action.Bounds.Width >=
-                        label.DesiredSize.Width + 18 + idleContent.Spacing +
-                        action.Padding.Left + action.Padding.Right,
-                $"Compact install action clips its {language} label.");
-        }
+        label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Assert.Equal(viewModel.Instances.ManagedInstanceInstallLabel, label.Text);
+        Assert.True(action.Bounds.Width >=
+                    label.DesiredSize.Width + 18 + idleContent.Spacing +
+                    action.Padding.Left + action.Padding.Right,
+            "Compact install action clips its label.");
         window.Close();
     }
 
@@ -2161,7 +2146,7 @@ public sealed class MainWindowRenderTests
     }
 
     [AvaloniaFact]
-    public async Task NewsPaginationAndLanguageChangesApplyWithoutRestart()
+    public async Task NewsPaginationAndSettingsPickerWork()
     {
         using var cultureScope = new CultureRestoreScope();
         var progress = new Mock<IProgressReporter>();
@@ -2174,13 +2159,10 @@ public sealed class MainWindowRenderTests
         var settings = new Mock<IDesktopSettingsStore>();
         var news = new Mock<IHytaleNewsClient>();
         var uriLauncher = new Mock<IExternalUriLauncher>();
-        var language = "en-US";
 
         instances.Setup(service => service.GetCachedInstances()).Returns([]);
         profile.Setup(service => service.GetNick()).Returns("Reader Test");
-        settings.SetupGet(service => service.Language).Returns(() => language);
-        settings.SetupSet(service => service.Language = It.IsAny<string>())
-            .Callback<string>(value => language = value);
+        settings.SetupGet(service => service.Language).Returns("en-US");
         news.Setup(service => service.GetNewsAsync(It.IsAny<int>()))
             .ReturnsAsync((int count) => Enumerable.Range(1, count)
                 .Select(index => new NewsItemResponse
@@ -2221,60 +2203,51 @@ public sealed class MainWindowRenderTests
         var window = new MainWindow
         {
             Width = 1100,
-            Height = 700,
+            Height = 480,
             DataContext = viewModel
         };
         window.Show();
         Assert.NotNull(window.CaptureRenderedFrame());
 
-        var languageComboBox = window.GetVisualDescendants()
+        var gpuComboBox = window.GetVisualDescendants()
             .OfType<ComboBox>()
-            .Single(comboBox => ReferenceEquals(comboBox.ItemsSource, viewModel.Settings.Languages));
-        var fadingLanguageComboBox = Assert.IsType<FadingComboBox>(languageComboBox);
-        Assert.All(viewModel.Settings.Languages, choice =>
-        {
-            Assert.True(choice.HasIcon);
-            Assert.NotNull(choice.Icon);
-            Assert.Equal(new PixelSize(72, 48), choice.Icon!.PixelSize);
-        });
-        Assert.Contains(
-            languageComboBox.GetVisualDescendants().OfType<Image>(),
-            image => ReferenceEquals(image.Source, viewModel.Settings.SelectedLanguage.Icon));
+            .Single(comboBox => ReferenceEquals(comboBox.ItemsSource, viewModel.Settings.GpuPreferences));
+        var fadingGpuComboBox = Assert.IsType<FadingComboBox>(gpuComboBox);
 
-        fadingLanguageComboBox.IsDropDownOpen = true;
+        fadingGpuComboBox.IsDropDownOpen = true;
         Dispatcher.UIThread.RunJobs();
-        var languagePopup = fadingLanguageComboBox.GetVisualDescendants().OfType<FadingPopup>().Single();
-        Assert.True(languagePopup.IsOpen);
-        var languagePopupBorder = Assert.IsType<Border>(languagePopup.Child);
-        Assert.Equal(8, Math.Abs(languagePopup.VerticalOffset));
-        Assert.False(languagePopup.IsLightDismissEnabled);
-        Assert.False(languagePopup.WindowManagerAddShadowHint);
-        Assert.True(languagePopup.ShouldUseOverlayLayer);
-        Assert.True(languagePopup.IsUsingOverlayLayer);
-        Assert.Equal(new CornerRadius(18), languagePopupBorder.CornerRadius);
+        var gpuPopup = fadingGpuComboBox.GetVisualDescendants().OfType<FadingPopup>().Single();
+        Assert.True(gpuPopup.IsOpen);
+        var gpuPopupBorder = Assert.IsType<Border>(gpuPopup.Child);
+        Assert.Equal(8, Math.Abs(gpuPopup.VerticalOffset));
+        Assert.False(gpuPopup.IsLightDismissEnabled);
+        Assert.False(gpuPopup.WindowManagerAddShadowHint);
+        Assert.True(gpuPopup.ShouldUseOverlayLayer);
+        Assert.True(gpuPopup.IsUsingOverlayLayer);
+        Assert.Equal(new CornerRadius(18), gpuPopupBorder.CornerRadius);
         Assert.Equal(
             Color.Parse("#1D1E21"),
-            Assert.IsAssignableFrom<ISolidColorBrush>(languagePopupBorder.Background).Color);
+            Assert.IsAssignableFrom<ISolidColorBrush>(gpuPopupBorder.Background).Color);
         Assert.Equal(
             byte.MaxValue,
-            Assert.IsAssignableFrom<ISolidColorBrush>(languagePopupBorder.Background).Color.A);
+            Assert.IsAssignableFrom<ISolidColorBrush>(gpuPopupBorder.Background).Color.A);
         var settingsContent = window.GetVisualDescendants()
             .OfType<ScrollViewer>()
             .Single(scrollViewer => scrollViewer.Name == "SettingsContent");
         var scrollOffsetBefore = settingsContent.Offset.Y;
-        var comboPositionBeforeScroll = fadingLanguageComboBox.TranslatePoint(default, window);
-        var popupPositionBeforeScroll = languagePopupBorder.TranslatePoint(default, window);
+        var comboPositionBeforeScroll = fadingGpuComboBox.TranslatePoint(default, window);
+        var popupPositionBeforeScroll = gpuPopupBorder.TranslatePoint(default, window);
         settingsContent.Offset = new Vector(0, scrollOffsetBefore + 100);
         Dispatcher.UIThread.RunJobs();
         var appliedScrollOffset = settingsContent.Offset.Y - scrollOffsetBefore;
-        var comboPositionAfterScroll = fadingLanguageComboBox.TranslatePoint(default, window);
-        var popupPositionAfterScroll = languagePopupBorder.TranslatePoint(default, window);
+        var comboPositionAfterScroll = fadingGpuComboBox.TranslatePoint(default, window);
+        var popupPositionAfterScroll = gpuPopupBorder.TranslatePoint(default, window);
         Assert.NotNull(comboPositionBeforeScroll);
         Assert.NotNull(comboPositionAfterScroll);
         Assert.NotNull(popupPositionBeforeScroll);
         Assert.NotNull(popupPositionAfterScroll);
-        var comboBottom = comboPositionBeforeScroll!.Value.Y + fadingLanguageComboBox.Bounds.Height;
-        var popupBottom = popupPositionBeforeScroll!.Value.Y + languagePopupBorder.Bounds.Height;
+        var comboBottom = comboPositionBeforeScroll!.Value.Y + fadingGpuComboBox.Bounds.Height;
+        var popupBottom = popupPositionBeforeScroll!.Value.Y + gpuPopupBorder.Bounds.Height;
         var popupGap = popupPositionBeforeScroll.Value.Y < comboPositionBeforeScroll.Value.Y
             ? comboPositionBeforeScroll.Value.Y - popupBottom
             : popupPositionBeforeScroll.Value.Y - comboBottom;
@@ -2295,107 +2268,88 @@ public sealed class MainWindowRenderTests
         if (!string.IsNullOrWhiteSpace(settingsComboPreviewPath))
         {
             await WaitForConditionAsync(
-                () => languagePopupBorder.Opacity >= 0.99,
-                "language popup to finish opening");
+                () => gpuPopupBorder.Opacity >= 0.99,
+                "GPU popup to finish opening");
             window.CaptureRenderedFrame()!.Save(settingsComboPreviewPath, PngBitmapEncoderOptions.Default);
             Assert.True(File.Exists(settingsComboPreviewPath));
         }
 
-        var languagePopupScrollBar = languagePopupBorder.GetVisualDescendants()
+        var gpuPopupScrollBar = gpuPopupBorder.GetVisualDescendants()
             .OfType<ScrollBar>()
             .Single(scrollBar => scrollBar.Orientation == Avalonia.Layout.Orientation.Vertical);
-        Assert.True(fadingLanguageComboBox.IsDropDownInteractionSource(languagePopupScrollBar));
-        var languageDropDownGlyph = fadingLanguageComboBox.GetVisualDescendants()
+        Assert.True(fadingGpuComboBox.IsDropDownInteractionSource(gpuPopupScrollBar));
+        var gpuDropDownGlyph = fadingGpuComboBox.GetVisualDescendants()
             .OfType<PathIcon>()
             .Single(icon => icon.Name == "DropDownGlyph");
-        Assert.Equal(14, languageDropDownGlyph.Width);
-        Assert.Equal(14, languageDropDownGlyph.Height);
-        var german = viewModel.Settings.Languages.Single(choice => choice.Value == "de-DE");
-        var germanContainer = languagePopupBorder.GetVisualDescendants()
+        Assert.Equal(14, gpuDropDownGlyph.Width);
+        Assert.Equal(14, gpuDropDownGlyph.Height);
+        var autoChoice = viewModel.Settings.GpuPreferences.Single(choice => choice.Value == "auto");
+        var autoContainer = gpuPopupBorder.GetVisualDescendants()
             .OfType<ComboBoxItem>()
-            .Single(item => ReferenceEquals(item.Content, german));
-        Assert.Equal(new CornerRadius(9), germanContainer.CornerRadius);
-        var germanPresenter = germanContainer.GetVisualDescendants()
+            .Single(item => ReferenceEquals(item.Content, autoChoice));
+        Assert.Equal(new CornerRadius(9), autoContainer.CornerRadius);
+        var autoPresenter = autoContainer.GetVisualDescendants()
             .OfType<ContentPresenter>()
             .Single(presenter => presenter.Name == "PART_ContentPresenter");
-        Assert.Equal(new CornerRadius(9), germanPresenter.CornerRadius);
+        Assert.Equal(new CornerRadius(9), autoPresenter.CornerRadius);
         Assert.Contains(
-            germanPresenter.Transitions!,
+            autoPresenter.Transitions!,
             transition => transition is BrushTransition { Property: { } property } &&
                           property == TemplatedControl.BackgroundProperty);
         Assert.Contains(
-            germanPresenter.Transitions!,
+            autoPresenter.Transitions!,
             transition => transition is BrushTransition { Property: { } property } &&
                           property == TemplatedControl.ForegroundProperty);
         var selectionEvent = new FocusChangedEventArgs(InputElement.GotFocusEvent)
         {
-            Source = germanContainer
+            Source = autoContainer
         };
-        var languagePopupClosed = WaitForAvaloniaPropertyAsync(
-            languagePopup,
+        var gpuPopupClosed = WaitForAvaloniaPropertyAsync(
+            gpuPopup,
             Popup.IsOpenProperty,
-            () => !languagePopup.IsOpen,
-            "language popup to finish closing");
-        Assert.True(fadingLanguageComboBox.UpdateSelectionFromEvent(germanContainer, selectionEvent));
+            () => !gpuPopup.IsOpen,
+            "GPU popup to finish closing");
+        Assert.True(fadingGpuComboBox.UpdateSelectionFromEvent(autoContainer, selectionEvent));
         Dispatcher.UIThread.RunJobs();
-        Assert.Same(german, languageComboBox.SelectedItem);
-        Assert.False(fadingLanguageComboBox.IsDropDownOpen);
-        Assert.True(languagePopup.IsOpen);
+        Assert.Same(autoChoice, gpuComboBox.SelectedItem);
+        Assert.False(fadingGpuComboBox.IsDropDownOpen);
+        Assert.True(gpuPopup.IsOpen);
         Assert.Contains(
-            languagePopupBorder.Transitions!,
+            gpuPopupBorder.Transitions!,
             transition => transition is DoubleTransition { Property: { } property } &&
                           property == Visual.OpacityProperty);
         Assert.NotNull(window.CaptureRenderedFrame());
-        await languagePopupClosed;
+        await gpuPopupClosed;
         Dispatcher.UIThread.RunJobs();
-        Assert.False(languagePopup.IsOpen);
+        Assert.False(gpuPopup.IsOpen);
 
-        fadingLanguageComboBox.IsDropDownOpen = true;
+        fadingGpuComboBox.IsDropDownOpen = true;
         Dispatcher.UIThread.RunJobs();
-        Assert.True(fadingLanguageComboBox.IsDropDownOpen);
-        Assert.True(languagePopup.IsOpen);
-        var languageDismissPoint = new Point(20, 20);
-        var dismissedLanguagePopupClosed = WaitForAvaloniaPropertyAsync(
-            languagePopup,
+        Assert.True(fadingGpuComboBox.IsDropDownOpen);
+        Assert.True(gpuPopup.IsOpen);
+        var gpuDismissPoint = new Point(20, 20);
+        var dismissedGpuPopupClosed = WaitForAvaloniaPropertyAsync(
+            gpuPopup,
             Popup.IsOpenProperty,
-            () => !languagePopup.IsOpen,
-            "dismissed language popup to finish closing");
-        window.MouseMove(languageDismissPoint);
-        window.MouseDown(languageDismissPoint, MouseButton.Left);
-        window.MouseUp(languageDismissPoint, MouseButton.Left);
+            () => !gpuPopup.IsOpen,
+            "dismissed GPU popup to finish closing");
+        window.MouseMove(gpuDismissPoint);
+        window.MouseDown(gpuDismissPoint, MouseButton.Left);
+        window.MouseUp(gpuDismissPoint, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
-        Assert.False(fadingLanguageComboBox.IsDropDownOpen);
-        Assert.False(languagePopup.IsRequestedOpen);
+        Assert.False(fadingGpuComboBox.IsDropDownOpen);
+        Assert.False(gpuPopup.IsRequestedOpen);
         // The headless input dispatch pumps timers and may outlast the close
         // retention, so the popup may legitimately be closed or still fading
         // here; the selection phase above already covers the retention itself
-        await dismissedLanguagePopupClosed;
+        await dismissedGpuPopupClosed;
         Dispatcher.UIThread.RunJobs();
-        Assert.False(languagePopup.IsOpen);
-
-        var russian = viewModel.Settings.Languages.Single(choice => choice.Value == "ru-RU");
-        languageComboBox.SelectedItem = russian;
-        Dispatcher.UIThread.RunJobs();
+        Assert.False(gpuPopup.IsOpen);
 
         Assert.Same(settingsBeforeChange, viewModel.Settings);
-        Assert.Same(russian, viewModel.Settings.SelectedLanguage);
-        Assert.Equal("Новости", viewModel.NewsLabel);
-        Assert.Equal("Настройки", viewModel.Settings.PageTitle);
-        Assert.Equal("Офлайн-аккаунт", viewModel.AccountType);
-        Assert.Equal("Загрузить ещё", viewModel.LoadMoreLabel);
-        Assert.Equal(
-            "Тема и акцентный цвет",
-            viewModel.Settings.Categories.Single(category => category.Id == "visual").Description);
-        Assert.Equal(
-            "Среда выполнения, путь к Java и аргументы JVM",
-            viewModel.Settings.Categories.Single(category => category.Id == "java").Description);
-        Assert.Equal(
-            "О программе",
-            viewModel.Settings.Categories.Single(category => category.Id == "about").Label);
         Assert.All(
             viewModel.Settings.Categories,
             category => Assert.False(category.Description.EndsWith('.')));
-        settings.VerifySet(service => service.Language = "ru-RU", Times.Once);
         window.Close();
     }
 
@@ -4617,8 +4571,7 @@ public sealed class MainWindowRenderTests
             .OfType<TextBlock>()
             .Where(text => text.IsEffectivelyVisible && text.Classes.Contains("settingsCategoryHeading"))
             .ToArray();
-        Assert.Equal(4, visibleSettingsHeadings.Length);
-        Assert.Contains(visibleSettingsHeadings, heading => heading.Text == viewModel.Settings.LanguageCategoryTitle);
+        Assert.Equal(3, visibleSettingsHeadings.Length);
         Assert.Contains(visibleSettingsHeadings, heading => heading.Text == viewModel.Settings.GeneralTitle);
         Assert.Contains(visibleSettingsHeadings, heading => heading.Text == viewModel.Settings.GpuLabel);
         Assert.Contains(visibleSettingsHeadings, heading => heading.Text == viewModel.Settings.EnvLabel);

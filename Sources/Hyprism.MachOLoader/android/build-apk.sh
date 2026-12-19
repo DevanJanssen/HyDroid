@@ -31,7 +31,7 @@ cp "$root/server/java" "$work/assets/java"
 cp -R "$here/assets/icons" "$work/assets/icons"
 rm -f "$work/assets/icons/README.md"
 "$tools/aapt2" link -o "$work/base.apk" -I "$jar" --manifest "$here/AndroidManifest.xml" -A "$work/assets" \
-    --min-sdk-version 28 --target-sdk-version 28
+    --min-sdk-version 30 --target-sdk-version 28
 
 cp "$work/dex/classes.dex" "$work/stage/"
 cp "$root/build/sdl/libSDL3.so" "$root/out/libmain.so" "$work/stage/lib/arm64-v8a/"

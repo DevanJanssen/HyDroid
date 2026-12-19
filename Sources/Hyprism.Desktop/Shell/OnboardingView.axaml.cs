@@ -26,7 +26,6 @@ public sealed partial class OnboardingView : UserControl
             OnboardingLogo,
             null,
             WelcomeContent,
-            LanguageContent,
             AppearanceContent,
             AccountContent,
             OfficialContent,
@@ -48,7 +47,6 @@ public sealed partial class OnboardingView : UserControl
     private Control StepControl(OnboardingStep step) => step switch
     {
         OnboardingStep.Welcome => WelcomeContent,
-        OnboardingStep.Language => LanguageContent,
         OnboardingStep.Appearance => AppearanceContent,
         OnboardingStep.Account => AccountContent,
         OnboardingStep.Official => OfficialContent,
@@ -119,8 +117,7 @@ public sealed partial class OnboardingView : UserControl
 
         var next = viewModel.Step switch
         {
-            OnboardingStep.Welcome => OnboardingStep.Language,
-            OnboardingStep.Language => OnboardingStep.Appearance,
+            OnboardingStep.Welcome => OnboardingStep.Appearance,
             OnboardingStep.Appearance => OnboardingStep.Account,
             _ => viewModel.Step
         };

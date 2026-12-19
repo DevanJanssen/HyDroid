@@ -75,7 +75,8 @@ extern void macho_trace_entry(void);
 extern void *macho_tlv_get_addr(struct tlv_descriptor *);
 
 // With MACHO_SOFT_TRAPS=1 a missing import returns 0 instead of exiting, which
-// shows how far the program gets without it. Each name is reported once.
+// shows how far the program gets without it. Each name is reported once, also in
+// the file MACHO_MISSING_LOG names, for devices without adb.
 uint64_t macho_unresolved_trap(uint64_t index, uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3)
 {
     static uint8_t reported[1 << 16];
@@ -85,6 +86,12 @@ uint64_t macho_unresolved_trap(uint64_t index, uint64_t a0, uint64_t a1, uint64_
         LOG("UNIMPLEMENTED %s(x0=%#llx, x1=%#llx, x2=%#llx, x3=%#llx)%s", name,
             (unsigned long long)a0, (unsigned long long)a1, (unsigned long long)a2, (unsigned long long)a3,
             soft ? " -> 0" : "");
+        const char *path = getenv("MACHO_MISSING_LOG");
+        int fd = path ? open(path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0664) : -1;
+        if (fd >= 0) {
+            dprintf(fd, "%s\n", name);
+            close(fd);
+        }
         if (index < sizeof reported)
             reported[index] = 1;
     }

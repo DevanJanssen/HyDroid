@@ -98,7 +98,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ActiveCategoryTitle))]
     private string _selectedCategory = "general";
 
-    [ObservableProperty] private SettingChoiceViewModel _selectedLanguage;
     [ObservableProperty] private SettingChoiceViewModel _selectedTheme;
     [ObservableProperty] private SettingChoiceViewModel _selectedGpuPreference;
     private readonly IReadOnlyList<GpuAdapterInfo> _detectedGpuAdapters = [];
@@ -251,9 +250,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         ]);
         Categories[0].IsSelected = true;
 
-        Languages = new ObservableCollection<SettingChoiceViewModel>(
-            localizer.AvailableLanguages.Select(language =>
-                new SettingChoiceViewModel(language.Key, language.Value, GetFlagCountryCode(language.Key))));
         Themes = new ObservableCollection<SettingChoiceViewModel>(
         [
             new("system", localizer["settings.visualSettings.themeSystem"]),
@@ -280,7 +276,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             new("Aarav2709", "A", "siteRole")
         ]);
 
-        _selectedLanguage = FindChoice(Languages, settings.Language);
         _selectedTheme = FindChoice(Themes, DesktopTheme.Normalize(settings.Theme));
         _selectedTheme.IsSelected = true;
         _selectedGpuPreference = ResolveGpuChoice(settings.GpuPreference);
@@ -320,7 +315,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     }
 
     public ObservableCollection<SettingCategoryViewModel> Categories { get; }
-    public ObservableCollection<SettingChoiceViewModel> Languages { get; }
     public ObservableCollection<SettingChoiceViewModel> Themes { get; }
     public ObservableCollection<AccentColorChoiceViewModel> AccentColors { get; }
     public ObservableCollection<SettingChoiceViewModel> GpuPreferences { get; }
@@ -397,7 +391,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public string PageTitle { get; private set; } = string.Empty;
     public string PageDescription { get; private set; } = string.Empty;
     public string BackLabel { get; private set; } = string.Empty;
-    public string LanguageCategoryTitle { get; private set; } = string.Empty;
     public string GeneralTitle { get; private set; } = string.Empty;
     public string DownloadsTitle { get; private set; } = string.Empty;
     public string JavaTitle { get; private set; } = string.Empty;
@@ -408,8 +401,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public string DataTitle { get; private set; } = string.Empty;
     public string AboutTitle { get; private set; } = string.Empty;
     public string SaveLabel { get; private set; } = string.Empty;
-    public string LanguageLabel { get; private set; } = string.Empty;
-    public string LanguageHint { get; private set; } = string.Empty;
     public string AlphaModsLabel { get; private set; } = string.Empty;
     public string AlphaModsHint { get; private set; } = string.Empty;
     public string DownloadsInfo { get; private set; } = string.Empty;
@@ -545,7 +536,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         PageTitle = _localizer["dock.settings"];
         PageDescription = _localizer["desktopSettings.description"];
         BackLabel = _localizer["common.back"];
-        LanguageCategoryTitle = _localizer["desktopSettings.categories.language"];
         GeneralTitle = _localizer["desktopSettings.categories.miscellaneous"];
         DownloadsTitle = _localizer["settings.downloads.title"];
         JavaTitle = _localizer["settings.java"];
@@ -556,8 +546,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         DataTitle = _localizer["settings.dataSettings.title"];
         AboutTitle = _localizer["settings.aboutSettings.title"];
         SaveLabel = _localizer["common.save"];
-        LanguageLabel = _localizer["settings.languageSettings.interfaceLanguage"];
-        LanguageHint = _localizer["settings.languageSettings.interfaceLanguageHint"];
         AlphaModsLabel = _localizer["settings.generalSettings.showAlphaMods"];
         AlphaModsHint = _localizer["settings.generalSettings.showAlphaModsHint"];
         DownloadsInfo = _localizer["settings.downloads.howDownloadsWorkDescription"];
@@ -721,17 +709,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(string.Empty);
     }
 
-    partial void OnSelectedLanguageChanged(SettingChoiceViewModel value)
-    {
-        if (value is null ||
-            string.Equals(_localizer.CurrentLanguage, value.Value, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        if (_localizer.SetLanguage(value.Value))
-            _settings.Language = _localizer.CurrentLanguage;
-    }
     partial void OnSelectedGpuPreferenceChanged(SettingChoiceViewModel value) => _settings.GpuPreference = value.Value;
     partial void OnSelectedThemeChanged(SettingChoiceViewModel value)
     {
@@ -2681,14 +2658,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             choice.Display = display;
     }
 
-    private static string GetFlagCountryCode(string cultureName)
-    {
-        var separatorIndex = cultureName.LastIndexOf('-');
-        return separatorIndex >= 0
-            ? cultureName[(separatorIndex + 1)..].ToUpperInvariant()
-            : cultureName.ToUpperInvariant();
-    }
-
     /// <inheritdoc />
     public void Dispose()
     {
@@ -2850,22 +2819,13 @@ public sealed partial class SettingCategoryViewModel : ObservableObject
 
 public sealed partial class SettingChoiceViewModel : ObservableObject
 {
-    public SettingChoiceViewModel(string value, string display, string? flagCountryCode = null)
+    public SettingChoiceViewModel(string value, string display)
     {
         Value = value;
         _display = display;
-
-        if (!string.IsNullOrWhiteSpace(flagCountryCode))
-        {
-            var iconUri = $"avares://Hyprism.Desktop/Assets/Flags/{flagCountryCode}.png";
-            using var iconStream = AssetLoader.Open(new Uri(iconUri));
-            Icon = new Bitmap(iconStream);
-        }
     }
 
     public string Value { get; }
-    public Bitmap? Icon { get; }
-    public bool HasIcon => Icon is not null;
     public bool IsSystemTheme => Value == "system";
     public bool IsLightTheme => Value == "light";
     public bool IsDarkTheme => Value == "dark";

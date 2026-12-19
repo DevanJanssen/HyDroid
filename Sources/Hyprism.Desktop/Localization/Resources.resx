@@ -20,7 +20,7 @@ SPDX-License-Identifier: GPL-3.0-only
     <value>English</value>
   </data>
   <data name="_supportedCultures" xml:space="preserve">
-    <value>be-BY;de-DE;en-US;es-ES;fr-FR;it-IT;ja-JP;ko-KR;ru-RU;tr-TR;uk-UA;zh-CN</value>
+    <value>en-US</value>
   </data>
   <data name="accessibility.next" xml:space="preserve">
     <value>Next</value>
@@ -524,24 +524,6 @@ You may need to reinstall the game if switching drives</value>
   </data>
   <data name="instances.versionChangeWarningHint" xml:space="preserve">
     <value>The game client will be deleted and you will need to re-download this version. User data (saves, mods) will be kept</value>
-  </data>
-  <data name="languageSelector.changeLanguage" xml:space="preserve">
-    <value>Change Language</value>
-  </data>
-  <data name="languageSelector.dontAskAgain" xml:space="preserve">
-    <value>Don't ask again</value>
-  </data>
-  <data name="languageSelector.installTranslation" xml:space="preserve">
-    <value>Install Translation?</value>
-  </data>
-  <data name="languageSelector.no" xml:space="preserve">
-    <value>No</value>
-  </data>
-  <data name="languageSelector.searchTranslationMods" xml:space="preserve">
-    <value>Would you like to search for {{lang}} translation mods?</value>
-  </data>
-  <data name="languageSelector.yesSearch" xml:space="preserve">
-    <value>Yes, search</value>
   </data>
   <data name="launch.detail.applying_patch" xml:space="preserve">
     <value>Applying patch {0}/{1}...</value>
@@ -1401,9 +1383,6 @@ You may need to reinstall the game if switching drives</value>
   <data name="onboarding.changeInSettings" xml:space="preserve">
     <value>You can change this location later in Settings &gt; Data</value>
   </data>
-  <data name="onboarding.chooseLanguage" xml:space="preserve">
-    <value>Choose your language</value>
-  </data>
   <data name="onboarding.chooseLocation" xml:space="preserve">
     <value>Choose instance location</value>
   </data>
@@ -1464,9 +1443,6 @@ You may need to reinstall the game if switching drives</value>
   <data name="onboarding.instanceFolder" xml:space="preserve">
     <value>Instance Folder</value>
   </data>
-  <data name="onboarding.language" xml:space="preserve">
-    <value>Language</value>
-  </data>
   <data name="onboarding.letsSetUp" xml:space="preserve">
     <value>Let's set up your launcher</value>
   </data>
@@ -1481,9 +1457,6 @@ You may need to reinstall the game if switching drives</value>
   </data>
   <data name="onboarding.profile" xml:space="preserve">
     <value>Profile</value>
-  </data>
-  <data name="onboarding.selectLanguageHint" xml:space="preserve">
-    <value>Select your preferred language for the launcher interface</value>
   </data>
   <data name="onboarding.setupProfile" xml:space="preserve">
     <value>Set up your profile</value>
@@ -1897,7 +1870,7 @@ You may need to reinstall the game if switching drives</value>
     <value>Download sources and availability</value>
   </data>
   <data name="settings.categoryDescriptions.general" xml:space="preserve">
-    <value>Language, GPU and launcher behavior</value>
+    <value>GPU and launcher behavior</value>
   </data>
   <data name="settings.categoryDescriptions.graphics" xml:space="preserve">
     <value>GPU selection for launching Hytale</value>
@@ -2415,39 +2388,6 @@ You may need to reinstall the game if switching drives</value>
   <data name="settings.javaSettings.useCustomJavaHint" xml:space="preserve">
     <value>Specify your own Java executable (java/java.exe)</value>
   </data>
-  <data name="settings.language" xml:space="preserve">
-    <value>Language</value>
-  </data>
-  <data name="settings.languageChanged.dontAskAgain" xml:space="preserve">
-    <value>Don't ask me again</value>
-  </data>
-  <data name="settings.languageChanged.message" xml:space="preserve">
-    <value>Would you like to search for translation mods for {{language}}?</value>
-  </data>
-  <data name="settings.languageChanged.noThanks" xml:space="preserve">
-    <value>No thanks</value>
-  </data>
-  <data name="settings.languageChanged.searchMods" xml:space="preserve">
-    <value>Search Mods</value>
-  </data>
-  <data name="settings.languageChanged.title" xml:space="preserve">
-    <value>Language Changed</value>
-  </data>
-  <data name="settings.languageSettings.interfaceLanguage" xml:space="preserve">
-    <value>Interface Language</value>
-  </data>
-  <data name="settings.languageSettings.interfaceLanguageHint" xml:space="preserve">
-    <value>Choose your preferred language for the launcher interface</value>
-  </data>
-  <data name="settings.languageSettings.note" xml:space="preserve">
-    <value>Note: Some text may remain in English until full localization is complete. The developers are actively localizing the launcher so that everyone can enjoy using it</value>
-  </data>
-  <data name="settings.languageSettings.selectLanguage" xml:space="preserve">
-    <value>Select Language</value>
-  </data>
-  <data name="settings.languageSettings.title" xml:space="preserve">
-    <value>Language Settings</value>
-  </data>
   <data name="settings.myProfile" xml:space="preserve">
     <value>My Profile</value>
   </data>
@@ -2780,9 +2720,6 @@ You may need to reinstall the game if switching drives</value>
   </data>
   <data name="wrapper.updateAvailable" xml:space="preserve">
     <value>Update available</value>
-  </data>
-  <data name="desktopSettings.categories.language" xml:space="preserve">
-    <value>Language</value>
   </data>
   <data name="desktopSettings.categories.miscellaneous" xml:space="preserve">
     <value>Miscellaneous</value>

@@ -32,7 +32,6 @@ internal static class MainWindowViewModelFactory
         HttpClient httpClient,
         IMirrorCatalog? mirrorCatalog = null,
         IGameVersionCatalog? versionCatalog = null,
-        string language = "en-US",
         bool emptyInstances = false,
         string? instancePath = null,
         IModManager? modManager = null)
@@ -109,7 +108,7 @@ internal static class MainWindowViewModelFactory
                 IsOfficial = false
             });
 
-        settings.SetupGet(service => service.Language).Returns(language);
+        settings.SetupGet(service => service.Language).Returns("en-US");
         settings.SetupGet(service => service.GpuPreference).Returns("auto");
 
         gitHub.Setup(service => service.GetContributorsAsync()).ReturnsAsync(
@@ -128,27 +127,22 @@ internal static class MainWindowViewModelFactory
             .Setup(service => service.LoadAvatarAsync(It.IsAny<string>(), It.IsAny<int>()))
             .ReturnsAsync(TinyPngHandler.ImageBytes);
 
-        var russian = language == "ru-RU";
-        var sampleTitle = russian ? "Как читать новости" : "Reading news";
+        var sampleTitle = "Reading news";
         news.Setup(service => service.GetNewsAsync(It.IsAny<int>()))
             .ReturnsAsync(
             [
                 new NewsItemResponse
                 {
                     Title = sampleTitle,
-                    Excerpt = russian
-                        ? "Демонстрационная статья для документации Hyprism"
-                        : "A demonstration article for the Hyprism documentation",
+                    Excerpt = "A demonstration article for the Hyprism documentation",
                     Url = "https://example.org/news/reading",
                     Date = "2026-01-01",
                     Author = "Hyprism Docs"
                 },
                 new NewsItemResponse
                 {
-                    Title = russian ? "Пример второй публикации" : "Another sample post",
-                    Excerpt = russian
-                        ? "Выберите запись, чтобы открыть ее в лаунчере"
-                        : "Select a post to open it inside the launcher",
+                    Title = "Another sample post",
+                    Excerpt = "Select a post to open it inside the launcher",
                     Url = "https://example.org/news/sample",
                     Date = "2025-12-31",
                     Author = "Hyprism Docs"
@@ -171,10 +165,7 @@ internal static class MainWindowViewModelFactory
                             new NewsContentNode
                             {
                                 Kind = "text",
-                                Text = russian
-                                    ? "Это учебный материал для скриншота, а не новость Hytale. " +
-                                      "В обычной работе здесь отображается выбранная статья из официальной ленты"
-                                    : "This is screenshot sample content, not a Hytale announcement. " +
+                                Text = "This is screenshot sample content, not a Hytale announcement. " +
                                       "In normal use, the selected article from the official feed appears here"
                             }
                         ]
@@ -187,7 +178,7 @@ internal static class MainWindowViewModelFactory
                             new NewsContentNode
                             {
                                 Kind = "text",
-                                Text = russian ? "Открытие оригинала" : "Opening the original"
+                                Text = "Opening the original"
                             }
                         ]
                     },
@@ -199,9 +190,7 @@ internal static class MainWindowViewModelFactory
                             new NewsContentNode
                             {
                                 Kind = "text",
-                                Text = russian
-                                    ? "Кнопка «Ссылка» в заголовке открывает исходную страницу в браузере"
-                                    : "The Link button in the header opens the original page in your browser"
+                                Text = "The Link button in the header opens the original page in your browser"
                             }
                         ]
                     }
@@ -250,7 +239,7 @@ internal static class MainWindowViewModelFactory
             news.Object,
             uriLauncher.Object,
             httpClient,
-            new StringLocalizer(language),
+            new StringLocalizer("en-US"),
             filePicker: null,
             gitHubClient: gitHub.Object,
             mirrorCatalog: mirrorCatalog,

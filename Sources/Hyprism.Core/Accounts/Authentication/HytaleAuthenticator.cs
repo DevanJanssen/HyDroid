@@ -103,6 +103,7 @@ public class HytaleAuthenticator : IHytaleAuthenticator
         ArgumentNullException.ThrowIfNull(authorizationUriPresenter);
 
         StopListener();
+        using var keepRunning = KeepRunning?.Invoke();
         using var listener = new HttpListener();
         Task? callbackTask = null;
 
@@ -357,6 +358,12 @@ public class HytaleAuthenticator : IHytaleAuthenticator
     }
 
     #region OAuth Helpers
+
+    /// <summary>
+    /// Set by a host that the system may stop while the browser is in front (Android). Called when a login
+    /// starts; the result is disposed when it ends
+    /// </summary>
+    public static Func<IDisposable>? KeepRunning { get; set; }
 
     private async Task ListenForCallbackAsync(HttpListener listener, CancellationToken ct)
     {

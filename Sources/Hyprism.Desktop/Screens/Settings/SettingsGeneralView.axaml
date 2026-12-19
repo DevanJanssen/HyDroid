@@ -12,18 +12,10 @@ SPDX-License-Identifier: GPL-3.0-only
              x:DataType="vm:SettingsViewModel">
   <UserControl.Resources>
     <DataTemplate x:Key="SettingChoiceTemplate" x:DataType="vm:SettingChoiceViewModel">
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-        <Border Width="24" Height="16" CornerRadius="3" ClipToBounds="True"
-                VerticalAlignment="Center" IsVisible="{Binding HasIcon}">
-          <Image Source="{Binding Icon}" Stretch="UniformToFill" IsHitTestVisible="False" />
-        </Border>
-        <TextBlock Grid.Column="1" Text="{Binding Display}" TextWrapping="NoWrap" VerticalAlignment="Center" />
-      </Grid>
+      <TextBlock Text="{Binding Display}" TextWrapping="NoWrap" VerticalAlignment="Center" />
     </DataTemplate>
   </UserControl.Resources>
   <StackPanel Spacing="22" IsVisible="{Binding IsGeneral}">
-              <vm:SettingsLanguagePickerView />
-
               <StackPanel Spacing="10">
                 <TextBlock Text="{Binding GeneralTitle}" Classes="settingsCategoryHeading" />
                 <Border Classes="formGroup">

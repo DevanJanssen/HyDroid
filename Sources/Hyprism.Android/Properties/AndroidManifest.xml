@@ -5,21 +5,27 @@ SPDX-License-Identifier: GPL-3.0-only
 
 The launcher and the game in one app. The game activities run in the ":game" process (see
 HyprismApplication.java). Target SDK 28: newer targets forbid executing files from the app's data
-folder, and the game starts its local world server with the Java runtime extracted there.
+folder, and the game starts its local world server with the Java runtime extracted there. The minimum
+is Android 11 (30), which the game's native libraries and full-screen code need.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
-  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28" />
+  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="28" />
   <uses-feature android:glEsVersion="0x00030002" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
   <uses-feature android:name="android.hardware.gamepad" android:required="false" />
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
   <application android:name="org.hyprism.game.HyprismApplication"
       android:label="Hytale"
       android:icon="@drawable/Icon"
       android:appCategory="game"
       android:hardwareAccelerated="true"
       android:extractNativeLibs="true">
+    <!-- Keeps the launcher running while it installs the game or waits for a login. -->
+    <service android:name="org.hyprism.game.KeepAliveService"
+        android:exported="false" />
     <activity android:name="org.hyprism.game.SetupActivity"
         android:process=":game"
         android:exported="false"

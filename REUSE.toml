@@ -64,12 +64,6 @@ SPDX-FileCopyrightText = "Icons8 LLC"
 SPDX-License-Identifier = "LicenseRef-Icons8"
 
 [[annotations]]
-path = "Sources/Hyprism.Desktop/Assets/Flags/*.png"
-precedence = "override"
-SPDX-FileCopyrightText = "2020 @catamphetamine <purecatamphetamine@gmail.com>"
-SPDX-License-Identifier = "MIT"
-
-[[annotations]]
 path = "Sources/Hyprism.Desktop/Assets/Lotties/*.json"
 precedence = "override"
 SPDX-FileCopyrightText = "Lordicon"

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import { usePluginData } from '@docusaurus/useGlobalData'
-import type { Locale } from './i18n'
 
 export type NavigationItem =
   | Readonly<{
@@ -26,13 +25,13 @@ export type SearchEntry = Readonly<{
   title: string
 }>
 
-type LocalizedDocsData = Readonly<{
-  navigation: Record<Locale, NavigationItem[]>
-  search: Record<Locale, SearchEntry[]>
+type DocsData = Readonly<{
+  navigation: NavigationItem[]
+  search: SearchEntry[]
 }>
 
-export function useLocalizedDocsData(): LocalizedDocsData {
-  return usePluginData('hyprism-localized-docs') as LocalizedDocsData
+export function useDocsData(): DocsData {
+  return usePluginData('hyprism-docs') as DocsData
 }
 
 export function routeToUrl(route: string): string {

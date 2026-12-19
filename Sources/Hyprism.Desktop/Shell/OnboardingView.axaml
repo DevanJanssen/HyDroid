@@ -59,17 +59,6 @@ SPDX-License-Identifier: GPL-3.0-only
                     Click="OnNextClicked" Content="{Binding ContinueLabel}" />
           </StackPanel>
 
-          <StackPanel x:Name="LanguageContent" IsVisible="{Binding IsLanguage}" Spacing="12">
-            <StackPanel.RenderTransform><TranslateTransform /></StackPanel.RenderTransform>
-            <TextBlock Text="{Binding LanguageTitle}" HorizontalAlignment="Center" FontSize="26" FontWeight="Bold" TextAlignment="Center" />
-            <TextBlock Text="{Binding LanguageDescription}" Classes="muted" MaxWidth="460" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
-            <settings:SettingsLanguagePickerView DataContext="{Binding Settings}" ShowHeading="False" Margin="0,16,0,0" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0" Spacing="10">
-              <Button Classes="wizardAction" Click="OnBackClicked" Content="{Binding BackLabel}" />
-              <Button x:Name="LanguageNextButton" Classes="wizardAction create" Click="OnNextClicked" Content="{Binding ContinueLabel}" />
-            </StackPanel>
-          </StackPanel>
-
           <StackPanel x:Name="AppearanceContent" IsVisible="{Binding IsAppearance}" Spacing="12">
             <StackPanel.RenderTransform><TranslateTransform /></StackPanel.RenderTransform>
             <TextBlock Text="{Binding AppearanceTitle}" HorizontalAlignment="Center" FontSize="26" FontWeight="Bold" TextAlignment="Center" />

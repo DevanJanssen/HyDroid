@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Hyprism Launcher
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Validate documentation prose, bilingual routes, and Core service contracts."""
+"""Validate documentation prose, routes, and Core service contracts."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTENT = ROOT / "Docs" / "content"
+CONTENT = ROOT / "Docs" / "content" / "en"
 CORE = ROOT / "Sources" / "Hyprism.Core"
 PROSE_FILES = [ROOT / "README.md", *sorted(CONTENT.rglob("*.mdx"))]
 METHOD_PATTERN = re.compile(r"(?:public\s+)?(.+?)\s+(\w+)\((.*)\);$")
@@ -92,57 +92,38 @@ def check_images() -> list[str]:
 
 def check_links() -> list[str]:
     errors: list[str] = []
-    for locale in ("en", "ru"):
-        pages = {}
-        anchors = {}
-        for path in sorted((CONTENT / locale).rglob("*.mdx")):
-            route = path.relative_to(CONTENT / locale).with_suffix("").as_posix()
-            route = route.removesuffix("/index") if route != "index" else ""
-            pages[route] = path
-            anchors[route] = {
-                match.group(1)
-                for _, line in prose_lines(path)
-                if (match := HEADING_ID_PATTERN.match(line))
-            }
-        for route, path in pages.items():
-            for number, line in prose_lines(path):
-                for match in LINK_PATTERN.finditer(line):
-                    target = match.group("target")
-                    location = f"{path.relative_to(ROOT)}:{number}"
-                    if target.startswith("/") or target.startswith("#"):
-                        destination, _, anchor = target.partition("#")
-                        if not destination:
-                            destination_route = route
-                        elif destination == "/docs":
-                            destination_route = ""
-                        else:
-                            destination_route = destination.removeprefix("/docs").strip("/")
-                        if destination_route not in pages:
-                            errors.append(f"{location}: missing documentation route: {target}")
-                        elif anchor and anchor not in anchors[destination_route]:
-                            errors.append(f"{location}: missing explicit bilingual heading ID: {target}")
-                    elif target.startswith("../"):
-                        resolved = (path.parent / target.split("#", 1)[0]).resolve()
-                        if not resolved.is_relative_to(ROOT) or not resolved.exists():
-                            errors.append(f"{location}: missing repository target: {target}")
-    return errors
-
-
-def check_language_parity() -> list[str]:
-    errors: list[str] = []
-    english = {
-        path.relative_to(CONTENT / "en")
-        for path in (CONTENT / "en").rglob("*.mdx")
-    }
-    russian = {
-        path.relative_to(CONTENT / "ru")
-        for path in (CONTENT / "ru").rglob("*.mdx")
-    }
-    for missing in sorted(english - russian):
-        errors.append(f"Docs/content/ru/{missing}: Russian page is missing")
-    for missing in sorted(russian - english):
-        errors.append(f"Docs/content/en/{missing}: English page is missing")
-
+    pages = {}
+    anchors = {}
+    for path in sorted(CONTENT.rglob("*.mdx")):
+        route = path.relative_toCONTENT.with_suffix("").as_posix()
+        route = route.removesuffix("/index") if route != "index" else ""
+        pages[route] = path
+        anchors[route] = {
+            match.group(1)
+            for _, line in prose_lines(path)
+            if (match := HEADING_ID_PATTERN.match(line))
+        }
+    for route, path in pages.items():
+        for number, line in prose_lines(path):
+            for match in LINK_PATTERN.finditer(line):
+                target = match.group("target")
+                location = f"{path.relative_to(ROOT)}:{number}"
+                if target.startswith("/") or target.startswith("#"):
+                    destination, _, anchor = target.partition("#")
+                    if not destination:
+                        destination_route = route
+                    elif destination == "/docs":
+                        destination_route = ""
+                    else:
+                        destination_route = destination.removeprefix("/docs").strip("/")
+                    if destination_route not in pages:
+                        errors.append(f"{location}: missing documentation route: {target}")
+                    elif anchor and anchor not in anchors[destination_route]:
+                        errors.append(f"{location}: missing explicit heading ID: {target}")
+                elif target.startswith("../"):
+                    resolved = (path.parent / target.split("#", 1)[0]).resolve()
+                    if not resolved.is_relative_to(ROOT) or not resolved.exists():
+                        errors.append(f"{location}: missing repository target: {target}")
     return errors
 
 
@@ -360,7 +341,6 @@ def main() -> int:
         *check_prose(),
         *check_images(),
         *check_links(),
-        *check_language_parity(),
         *check_core_public_api(),
         *check_core_inheritdoc_blocks(),
         *check_core_contracts(),

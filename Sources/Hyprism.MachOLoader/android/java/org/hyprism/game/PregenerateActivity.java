@@ -215,7 +215,7 @@ public class PregenerateActivity extends Activity {
         region.put("Max", new JSONObject().put("X", Math.ceil(maxX)).put("Y", Math.ceil(maxZ)));
         chunk.put("PregenerateRegion", region);
         config.put("ChunkConfig", chunk);
-        Files.write(worldConfig.toPath(), config.toString(2).getBytes(StandardCharsets.UTF_8));
+        ServerSetup.writeText(worldConfig, config.toString(2));
     }
 
     private void removeRegion() {
@@ -226,7 +226,7 @@ public class PregenerateActivity extends Activity {
             JSONObject chunk = config.optJSONObject("ChunkConfig");
             if (chunk != null && chunk.has("PregenerateRegion")) {
                 chunk.remove("PregenerateRegion");
-                Files.write(worldConfig.toPath(), config.toString(2).getBytes(StandardCharsets.UTF_8));
+                ServerSetup.writeText(worldConfig, config.toString(2));
             }
         } catch (Exception e) {
             Log.e(TAG, "could not clear PregenerateRegion", e);
