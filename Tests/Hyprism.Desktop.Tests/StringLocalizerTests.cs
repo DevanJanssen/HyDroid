@@ -17,7 +17,7 @@ public sealed class StringLocalizerTests
     {
         var localizer = new StringLocalizer("en-US");
 
-        Assert.Equal(13, localizer.AvailableLanguages.Count);
+        Assert.Equal(12, localizer.AvailableLanguages.Count);
         Assert.Equal("English", localizer.AvailableLanguages["en-US"]);
         Assert.Equal("Italiano", localizer.AvailableLanguages["it-IT"]);
         Assert.Equal("Русский", localizer.AvailableLanguages["ru-RU"]);
@@ -126,7 +126,6 @@ public sealed class StringLocalizerTests
     [InlineData("it-IT", "Accedi")]
     [InlineData("ja-JP", "サインイン")]
     [InlineData("ko-KR", "로그인")]
-    [InlineData("pt-BR", "Entrar")]
     [InlineData("ru-RU", "Войти")]
     [InlineData("tr-TR", "Giriş yap")]
     [InlineData("uk-UA", "Увійти")]

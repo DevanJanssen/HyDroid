@@ -20,7 +20,7 @@ SPDX-License-Identifier: GPL-3.0-only
     <value>English</value>
   </data>
   <data name="_supportedCultures" xml:space="preserve">
-    <value>be-BY;de-DE;en-US;es-ES;fr-FR;it-IT;ja-JP;ko-KR;pt-BR;ru-RU;tr-TR;uk-UA;zh-CN</value>
+    <value>be-BY;de-DE;en-US;es-ES;fr-FR;it-IT;ja-JP;ko-KR;ru-RU;tr-TR;uk-UA;zh-CN</value>
   </data>
   <data name="accessibility.next" xml:space="preserve">
     <value>Next</value>

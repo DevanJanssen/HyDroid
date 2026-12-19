@@ -1,10 +1,10 @@
 #!/bin/sh
-# Teste automático: reinicia o jogo, abre Worlds, toca no mundo e salva prints e logs.
+# Automatic test: restarts the game, opens Worlds, taps the world and saves screenshots and logs.
 #
-#   android/test-world.sh [segundos] [apk]
+#   android/test-world.sh [seconds] [apk]
 #
-# Coordenadas do Galaxy S23 em paisagem (2340x1080). Com mais de um aparelho,
-# defina ANDROID_SERIAL. Ajuste TAP_* em outro aparelho.
+# Coordinates for a Galaxy S23 in landscape (2340x1080). With more than one device,
+# set ANDROID_SERIAL. Adjust TAP_* on another device.
 set -eu
 WAIT=${1:-20}
 APK=${2:-}
@@ -12,14 +12,14 @@ OUT=${OUT:-$PWD/test-world-out}
 TAP_INSTANCE=${TAP_INSTANCE:-"1439 359"}
 TAP_LAUNCH=${TAP_LAUNCH:-"1602 327"}
 TAP_WORLDS=${TAP_WORLDS:-"147 473"}
-TAP_WORLD1=${TAP_WORLD1:-"500 404"}   # primeiro mundo da lista
+TAP_WORLD1=${TAP_WORLD1:-"500 404"}   # first world in the list
 mkdir -p "$OUT"
 
 # Only tap while Hyprism is in front, so a crash never sends taps to other apps.
 tap() {
     for i in 1 2 3 4 5 6 7 8; do
         adb shell dumpsys window | grep mCurrentFocus | grep -q org.hyprism && break
-        [ "$i" = 8 ] && { echo "Hyprism não está em primeiro plano, abortando" >&2; exit 1; }
+        [ "$i" = 8 ] && { echo "Hyprism is not in front, stopping" >&2; exit 1; }
         sleep 1
     done
     adb shell input tap "$@"
@@ -39,17 +39,17 @@ for i in $(seq 1 60); do
     adb logcat -d -s Hytale:V | grep -q "launched by Hyprism" && break
     sleep 1
 done
-sleep 25                                  # espera o menu principal
+sleep 25                                  # wait for the main menu
 adb exec-out screencap -p > "$OUT/1-menu.png"
 tap $TAP_WORLDS
 sleep 4
 adb exec-out screencap -p > "$OUT/2-worlds.png"
 tap $TAP_WORLD1
 sleep "$WAIT"
-adb exec-out screencap -p > "$OUT/3-mundo.png"
-adb shell pidof org.hyprism.game >/dev/null && echo "jogo rodando" || echo "jogo fechou"
+adb exec-out screencap -p > "$OUT/3-world.png"
+adb shell pidof org.hyprism.game >/dev/null && echo "game running" || echo "game closed"
 F=/sdcard/Android/data/org.hyprism.game/files/UserData/Logs
 L=$(adb shell run-as org.hyprism.game ls -t $F | head -1 | tr -d '\r')
 adb shell run-as org.hyprism.game cat "$F/$L" | sed -E 's/eyJ[A-Za-z0-9._-]+/<token>/g' > "$OUT/client.log"
 adb logcat -d -s HytaleLoader:V Hytale:V MobileGlues:V | sed -E 's/eyJ[A-Za-z0-9._-]+/<token>/g' > "$OUT/logcat.log"
-echo "saída em $OUT"
+echo "output in $OUT"

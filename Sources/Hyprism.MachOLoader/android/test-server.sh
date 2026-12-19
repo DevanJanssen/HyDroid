@@ -1,10 +1,10 @@
 #!/bin/sh
-# Teste automático: reinicia o jogo, abre Servers, escolhe o primeiro servidor da lista e toca em Join.
+# Automatic test: restarts the game, opens Servers, picks the first server in the list and taps Join.
 #
-#   android/test-server.sh [segundos] [apk]
+#   android/test-server.sh [seconds] [apk]
 #
-# Coordenadas do Galaxy S23 em paisagem (2340x1080). Com mais de um aparelho,
-# defina ANDROID_SERIAL.
+# Coordinates for a Galaxy S23 in landscape (2340x1080). With more than one device,
+# set ANDROID_SERIAL.
 set -eu
 WAIT=${1:-20}
 APK=${2:-}
@@ -12,7 +12,7 @@ OUT=${OUT:-$PWD/test-server-out}
 TAP_INSTANCE=${TAP_INSTANCE:-"1439 359"}
 TAP_LAUNCH=${TAP_LAUNCH:-"1602 327"}
 TAP_SERVERS=${TAP_SERVERS:-"150 682"}
-TAP_SERVER1=${TAP_SERVER1:-"819 567"}   # primeiro servidor da lista Discover
+TAP_SERVER1=${TAP_SERVER1:-"819 567"}   # first server in the Discover list
 TAP_JOIN=${TAP_JOIN:-"2165 1030"}
 mkdir -p "$OUT"
 
@@ -20,7 +20,7 @@ mkdir -p "$OUT"
 tap() {
     for i in 1 2 3 4 5 6 7 8; do
         adb shell dumpsys window | grep mCurrentFocus | grep -q org.hyprism && break
-        [ "$i" = 8 ] && { echo "Hyprism não está em primeiro plano, abortando" >&2; exit 1; }
+        [ "$i" = 8 ] && { echo "Hyprism is not in front, stopping" >&2; exit 1; }
         sleep 1
     done
     adb shell input tap "$@"
@@ -40,15 +40,15 @@ for i in $(seq 1 60); do
     adb logcat -d -s Hytale:V | grep -q "launched by Hyprism" && break
     sleep 1
 done
-sleep 25                                  # espera o menu principal
+sleep 25                                  # wait for the main menu
 tap $TAP_SERVERS
-sleep 6                                   # espera a lista de servidores
-adb exec-out screencap -p > "$OUT/1-servidores.png"
+sleep 6                                   # wait for the server list
+adb exec-out screencap -p > "$OUT/1-servers.png"
 tap $TAP_SERVER1
 sleep 2
 tap $TAP_JOIN
 sleep "$WAIT"
-adb exec-out screencap -p > "$OUT/2-servidor.png"
-adb shell pidof org.hyprism.game >/dev/null && echo "jogo rodando" || echo "jogo fechou"
+adb exec-out screencap -p > "$OUT/2-server.png"
+adb shell pidof org.hyprism.game >/dev/null && echo "game running" || echo "game closed"
 adb logcat -d -s HytaleLoader:V Hytale:V MobileGlues:V | sed -E 's/eyJ[A-Za-z0-9._-]+/<token>/g' > "$OUT/logcat.log"
-echo "saída em $OUT"
+echo "output in $OUT"

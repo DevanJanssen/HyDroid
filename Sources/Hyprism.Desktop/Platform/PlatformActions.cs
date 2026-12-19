@@ -1,8 +1,6 @@
 // Copyright (C) 2026 Hyprism Launcher
 // SPDX-License-Identifier: GPL-3.0-only
 
-using System.Globalization;
-
 namespace Hyprism.Desktop.Platform;
 
 /// <summary>
@@ -18,6 +16,5 @@ public static class PlatformActions
     public static bool CanPregenerateWorld => PregenerateWorld is not null;
 
     /// <summary>The menu label for <see cref="PregenerateWorld"/>.</summary>
-    public static string PregenerateWorldLabel =>
-        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pt" ? "Pré-gerar mundo" : "Pre-generate world";
+    public static string PregenerateWorldLabel => "Pre-generate world";
 }

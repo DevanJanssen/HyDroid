@@ -57,7 +57,6 @@ public sealed class OAuthCallbackPageRendererTests
     [InlineData("it-IT", "it-IT", "Autorizzazione completata", "Il tuo account Hytale ufficiale", "Puoi chiudere questa finestra")]
     [InlineData("ja-JP", "ja-JP", "認証に成功しました", "Hytale公式アカウント", "このウィンドウを閉じて")]
     [InlineData("ko-KR", "ko-KR", "인증 성공", "공식 Hytale 계정", "이 창을 닫고")]
-    [InlineData("pt-BR", "pt-BR", "Autorização concluída", "Sua conta oficial do Hytale", "Você pode fechar esta janela")]
     [InlineData("ru-RU", "ru-RU", "Авторизация завершена", "Ваш официальный аккаунт Hytale", "Вы можете закрыть это окно")]
     [InlineData("tr-TR", "tr-TR", "Yetkilendirme başarılı", "Resmî Hytale hesabınız", "Bu pencereyi kapatıp")]
     [InlineData("uk-UA", "uk-UA", "Авторизацію завершено", "Ваш офіційний обліковий запис Hytale", "Ви можете закрити це вікно")]
