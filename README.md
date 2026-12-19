@@ -7,7 +7,7 @@ SPDX-License-Identifier: GPL-3.0-only
 
 <img src="docs/media/logo.png" width="420" alt="Hytale: Out of the Breach logo">
 
-# HytaleMobile
+# HyDroid
 
 **Hytale running natively on Android, from your own account and game files.**
 
