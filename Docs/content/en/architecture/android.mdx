@@ -73,7 +73,7 @@ Shims keep the Darwin calling convention and data layouts on one side and call B
 | --- | --- |
 | `shims.c` | libc functions with matching ABI, errno, pthread objects with Darwin static initializers, dyld services, ctype tables, Mach time |
 | `posix.c` | Files, `stat` and `dirent` layouts, `open` and `fcntl` flags, variadic stdio, `mmap`, Mach VM, `sysctl`, `sysconf`, users, `clonefile` and `fcopyfile` |
-| `signals.c` | Signal numbers and flags, and a host handler that converts between Linux and Darwin `ucontext` and records native faults |
+| `signals.c` | Signal numbers and flags, a host handler that converts between Linux and Darwin `ucontext` and records native faults, and `posix_spawn` and `waitid`, with which .NET 11 starts the world server and notices its exit |
 | `net.c` | `sockaddr` layouts, socket options, `msghdr`, `getaddrinfo`, interfaces, and `kqueue` over `epoll` |
 | `crypto.c` | CommonCrypto digests, HMAC, PBKDF2, AES, and random bytes, and the .NET 11 digest functions |
 | `cf.c`, `objc.c` | A small CoreFoundation and Objective-C runtime with the Foundation classes the client messages |
@@ -137,7 +137,6 @@ Keys for the client's session certificate go through `org.hyprism.game.KeyBridge
 
 ## Current limits {/* #current-limits */}
 
-- Local worlds do not start, because the client runs the world server as a separate process.
 - The session certificate is not created yet: the client cannot decrypt the private key export, so servers reject the connection with `Client certificate required for mTLS connection`.
 - CoreText font enumeration is not implemented.
 - The Android status bar covers the top of the game.

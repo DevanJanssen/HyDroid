@@ -139,6 +139,7 @@ Device tests link the loader sources into small executables for `adb shell`:
 | --- | --- |
 | `tests/vm_thunks_test.c` | The NativeAOT thunk pool sequence through `vm_allocate`, `vm_remap`, and `mprotect` |
 | `tests/errno_mirror_test.c` | The Darwin errno slot across cleared and failed calls, and `EAGAIN` from a would-block read |
+| `tests/spawn_test.c` | Processes started through the `posix_spawn` and `waitid` shims with the same calls as .NET 11 |
 
 ## Patches {/* #patches */}
 

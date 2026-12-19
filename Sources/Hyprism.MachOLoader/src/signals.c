@@ -8,12 +8,15 @@
 #define _GNU_SOURCE
 #include <asm/sigcontext.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <stdatomic.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ucontext.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "macho.h"
@@ -368,6 +371,150 @@ static int apple_raise(int sig)
     return raise(sig_from_apple(sig));
 }
 
+// ---------------------------------------------------------------------------
+// Child processes. .NET 11 starts the world server with posix_spawn instead of fork and execve. Bionic has
+// posix_spawn_file_actions_addchdir_np only from Android 14, so this one forks itself. It covers the flags
+// and actions .NET uses. Both Darwin types are one pointer, which holds a spawn_request here.
+
+#define APPLE_SPAWN_SETSIGDEF 0x0004
+#define APPLE_SPAWN_SETSIGMASK 0x0008
+#define APPLE_SPAWN_SETSID 0x0400
+#define APPLE_SPAWN_CLOEXEC_DEFAULT 0x4000
+#define MAX_SPAWN_ACTIONS 64
+
+struct spawn_request {
+    int flags;
+    uint32_t default_signals, mask; // Darwin sets
+    char *directory;
+    int count;
+    struct { int from, to; } dups[MAX_SPAWN_ACTIONS];
+};
+
+static int spawn_init(struct spawn_request **r)
+{
+    *r = calloc(1, sizeof **r);
+    return *r ? 0 : errno_to_apple(ENOMEM);
+}
+static int spawn_destroy(struct spawn_request **r)
+{
+    free((*r)->directory);
+    free(*r);
+    *r = NULL;
+    return 0;
+}
+static int spawn_setflags(struct spawn_request **r, short flags)
+{
+    const int known = APPLE_SPAWN_SETSIGDEF | APPLE_SPAWN_SETSIGMASK | APPLE_SPAWN_SETSID | APPLE_SPAWN_CLOEXEC_DEFAULT;
+    if (flags & ~known)
+        return errno_to_apple(ENOTSUP);
+    (*r)->flags = flags;
+    return 0;
+}
+static int spawn_setsigdefault(struct spawn_request **r, const uint32_t *set) { (*r)->default_signals = *set; return 0; }
+static int spawn_setsigmask(struct spawn_request **r, const uint32_t *set) { (*r)->mask = *set; return 0; }
+static int spawn_adddup2(struct spawn_request **r, int from, int to)
+{
+    if ((*r)->count == MAX_SPAWN_ACTIONS)
+        return errno_to_apple(ENOMEM);
+    (*r)->dups[(*r)->count].from = from;
+    (*r)->dups[(*r)->count++].to = to;
+    return 0;
+}
+static int spawn_addinherit(struct spawn_request **r, int fd) { return spawn_adddup2(r, fd, fd); }
+static int spawn_addchdir(struct spawn_request **r, const char *path)
+{
+    free((*r)->directory);
+    (*r)->directory = strdup(path);
+    return (*r)->directory ? 0 : errno_to_apple(ENOMEM);
+}
+
+// Runs in the child, where only async-signal-safe calls are allowed. Returns only on failure.
+static void spawn_child(const char *path, const struct spawn_request *actions, const struct spawn_request *attr,
+                        const sigset_t *mask, char *const argv[], char *const envp[], int max_fd)
+{
+    int flags = attr ? attr->flags : 0;
+    for (int s = 1; s < APPLE_NSIG; s++)
+        if ((flags & APPLE_SPAWN_SETSIGDEF) && (attr->default_signals & (1u << (s - 1))) && sig_from_apple(s))
+            signal(sig_from_apple(s), SIG_DFL);
+    if ((flags & APPLE_SPAWN_SETSID) && setsid() < 0)
+        return;
+    if (flags & APPLE_SPAWN_CLOEXEC_DEFAULT)
+        for (int fd = 0; fd < max_fd; fd++)
+            fcntl(fd, F_SETFD, FD_CLOEXEC);
+    for (int i = 0; actions && i < actions->count; i++) {
+        int from = actions->dups[i].from, to = actions->dups[i].to;
+        if ((from == to ? fcntl(to, F_SETFD, 0) : dup2(from, to)) < 0)
+            return;
+    }
+    if (actions && actions->directory && chdir(actions->directory) != 0)
+        return;
+    sigprocmask(SIG_SETMASK, mask, NULL);
+    execve(path, argv, envp);
+}
+
+static int apple_posix_spawn(pid_t *pid, const char *path, struct spawn_request *const *actions,
+                             struct spawn_request *const *attr, char *const argv[], char *const envp[])
+{
+    int report[2]; // closed by a successful execve, else carries the child's errno
+    if (pipe2(report, O_CLOEXEC) != 0)
+        return errno_to_apple(errno);
+    int max_fd = (int)sysconf(_SC_OPEN_MAX);
+    // The program's handlers must not run in the child.
+    sigset_t all, old, mask;
+    sigfillset(&all);
+    pthread_sigmask(SIG_SETMASK, &all, &old);
+    mask = old;
+    if (attr && ((*attr)->flags & APPLE_SPAWN_SETSIGMASK))
+        set_from_apple((*attr)->mask, &mask);
+    pid_t child = fork();
+    int error = errno;
+    if (child == 0) {
+        spawn_child(path, actions ? *actions : NULL, attr ? *attr : NULL, &mask, argv, envp, max_fd);
+        error = errno;
+        write(report[1], &error, sizeof error);
+        _exit(127);
+    }
+    pthread_sigmask(SIG_SETMASK, &old, NULL);
+    close(report[1]);
+    if (child > 0) {
+        ssize_t n;
+        while ((n = read(report[0], &error, sizeof error)) < 0 && errno == EINTR) {
+        }
+        if (n != sizeof error)
+            error = 0;
+        else
+            waitpid(child, NULL, 0);
+    }
+    close(report[0]);
+    if (error && child != 0) {
+        macho_log("spawn", "%s: %s", path, strerror(error));
+        return errno_to_apple(error);
+    }
+    if (pid)
+        *pid = child;
+    return 0;
+}
+
+static int apple_waitid(int type, id_t id, struct apple_siginfo *info, int options)
+{
+    // Darwin: WNOHANG 1, WEXITED 4, WSTOPPED 8, WCONTINUED 0x10, WNOWAIT 0x20. The id types and codes are the same.
+    int host = ((options & 1) ? WNOHANG : 0) | ((options & 4) ? WEXITED : 0) | ((options & 8) ? WSTOPPED : 0) |
+               ((options & 0x10) ? WCONTINUED : 0) | ((options & 0x20) ? WNOWAIT : 0);
+    siginfo_t si = { 0 };
+    int rc = waitid((idtype_t)type, id, &si, host);
+    if (rc == 0 && info) {
+        memset(info, 0, sizeof *info);
+        if (si.si_pid) {
+            info->signo = sig_to_apple(si.si_signo);
+            info->code = si.si_code;
+            info->pid = si.si_pid;
+            info->uid = si.si_uid;
+            info->status = si.si_code == CLD_EXITED ? si.si_status : sig_to_apple(si.si_status);
+        }
+    }
+    return rc;
+}
+
 const struct shim signal_shims[] = {
     { "_sigaction", (void *)apple_sigaction },
     { "_signal", (void *)apple_signal },
@@ -376,5 +523,18 @@ const struct shim signal_shims[] = {
     { "_pthread_kill", (void *)apple_pthread_kill },
     { "_kill", (void *)apple_kill },
     { "_raise", (void *)apple_raise },
+    { "_posix_spawn", (void *)apple_posix_spawn },
+    { "_posix_spawnattr_init", (void *)spawn_init },
+    { "_posix_spawnattr_destroy", (void *)spawn_destroy },
+    { "_posix_spawnattr_setflags", (void *)spawn_setflags },
+    { "_posix_spawnattr_setsigdefault", (void *)spawn_setsigdefault },
+    { "_posix_spawnattr_setsigmask", (void *)spawn_setsigmask },
+    { "_posix_spawn_file_actions_init", (void *)spawn_init },
+    { "_posix_spawn_file_actions_destroy", (void *)spawn_destroy },
+    { "_posix_spawn_file_actions_adddup2", (void *)spawn_adddup2 },
+    { "_posix_spawn_file_actions_addinherit_np", (void *)spawn_addinherit },
+    { "_posix_spawn_file_actions_addchdir_np", (void *)spawn_addchdir },
+    { "_waitid", (void *)apple_waitid },
+    { "_waitid$NOCANCEL", (void *)apple_waitid },
 };
 const size_t signal_shims_count = SHIM_COUNT(signal_shims);
